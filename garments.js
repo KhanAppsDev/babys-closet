@@ -1,5 +1,5 @@
 // Every garment is drawn here as SVG. Half outlines are mirrored down the middle (x = 60).
-import{TYPES,COLORS,PATTERNS}from'./data.js';
+import{TYPES,PATTERNS,shade}from'./data.js';
 function sym(h){
   const t=h.match(/[LQC]|-?[\d.]+/g);let p=[+t[0],+t[1]],segs=[],i=2;
   while(i<t.length){const c=t[i++],n={L:2,Q:4,C:6}[c],a=t.slice(i,i+n).map(Number);i+=n;segs.push({c,a,p});p=a.slice(-2)}
@@ -16,6 +16,7 @@ const mitt='M20 42Q20 26 34 24Q50 24 50 44L50 50Q58 42 62 50Q64 58 50 72L50 82L2
 // b: body outline, d: drawing on top, back: drawn behind, pair: draw a second one behind, hang: hanger | clip | peg
 const G={
   onesie:{b:sym('60 24 Q48 24 44 12 L30 17 L10 36 L21 51 L33 43 Q34 70 29 90 Q43 96 49 116 L60 117'),d:collar+mir(i('M14 32L25 47')+i('M33 91Q45 99 51 112'))+dot(53,111)+dot(60,112)+dot(67,111)},
+  onesielong:{b:sym('60 24 Q48 24 44 12 L30 17 Q18 30 8 84 L22 88 L34 50 Q34 72 29 90 Q43 96 49 116 L60 117'),d:collar+mir(i('M10 76L24 80')+i('M34 50Q36 42 35 34')+i('M33 91Q45 99 51 112'))+dot(53,111)+dot(60,112)+dot(67,111)},
   tshirt:{b:sym('60 24 Q48 24 44 12 L30 17 L8 38 L21 54 L33 45 Q34 80 30 112 Q45 116 60 116'),d:collar+mir(i('M12 34L25 50'))+i('M31 106Q60 112 89 106')},
   longsleeve:{b:sym(sleeves),d:collar+mir(i('M10 80L24 84')+i('M34 52Q36 42 35 34'))+i('M32 108Q60 113 88 108')},
   sweater:{b:sym('60 24 Q48 24 44 12 L28 17 Q14 32 5 86 L22 91 L33 56 Q32 85 30 112 Q45 117 60 117'),d:mir(t('M7 76L25 81L22 91L5 86Z'))+t('M31 102Q60 109 89 102L90 112Q60 120 30 112Z')+t('M44 12Q49 24 60 24Q71 24 76 12L80 14Q75 32 60 32Q45 32 40 14Z')+[40,50,60,70,80].map(x=>i(`M${x} 107L${x} 114`)).join('')},
@@ -61,7 +62,7 @@ const P={ // tile size, drawing. a = main color is the background, b = second co
 const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.3+((n>>8)&255)*.59+(n&255)*.11)/255};
 // opts.hang draws the hanger; opts.label names the picture for screen readers
 export function garment(it,opts={}){
-  const ty=TYPES[it.type].id,g=G[ty],a=COLORS[it.c1].hex,b=COLORS[it.c2].hex,id='g'+(++uid);
+  const ty=TYPES[it.type].id,g=G[ty],a=shade(it.c1,it.l1),b=shade(it.c2,it.l2),id='g'+(++uid);
   let fill=a,defs='';
   if(it.pat){
     const m=PATTERNS[it.pat].svg,[s,f]=P[it.pat]||[46,b=>[[1,1],[24,24]].map(([x,y])=>`<g transform="translate(${x} ${y}) scale(.66)" color="${b}" stroke="${b}" stroke-width="1.3">${m}</g>`).join('')],tone=lum(b)>.6?'#4a4163':'#fdfcf7';

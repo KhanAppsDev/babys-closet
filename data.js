@@ -29,7 +29,10 @@ export const TYPES = [
   ['beanie','Beanie','extra','CK','warmhat'],
   ['mittens','Mittens','extra','CK',''],
   ['bib','Bib','extra','HWCK',''],
+  ['onesielong','Long-sleeve onesie','one','WCK','body'],
 ].map(([id,name,group,wx,need],i)=>({i,id,name,group,wx,need}));
+// The order they are shown in, which can change freely
+export const TYPE_ORDER=[0,26,...TYPES.map(t=>t.i).filter(i=>i&&i!==26)];
 export const TYPE = Object.fromEntries(TYPES.map(t=>[t.id,t]));
 
 export const GROUPS = [['one','One-pieces'],['top','Tops'],['bottom','Bottoms'],['layer','Outerwear'],['sleep','Sleep'],['feet','Socks & shoes'],['extra','Hats & extras']];
@@ -45,7 +48,14 @@ const pat=(name,...words)=>({group:'basic',name,words});
 export const PATTERNS=[pat('plain','plain','solid'),pat('horizontal stripes','horizontal stripe','striped','stripe'),pat('vertical stripes','vertical stripe','vertically striped','pinstripe'),
   pat('dots','polka dot','dotted','dot'),pat('gingham','gingham','checkered','checked','plaid'),pat('stars','star','starry'),pat('hearts','heart'),pat('flowers','flower','floral','daisy'),
   pat('leaves','leaves','leaf','leafy'),pat('clouds','cloud'),pat('rainbows','rainbow'),...MOTIFS];
-export const PAT_GROUPS=[['basic','Stripes and shapes'],['go','Things that go'],['animals','Animals'],['more','Fruit, nature and more']];
+for(const p of PATTERNS)if(['dinosaurs','long-neck dinosaurs','teddy bears','foxes','elephants','lions','giraffes','owls','penguins','monkeys','unicorns','frogs'].includes(p.name))p.group='wild';
+export const PAT_GROUPS=[['basic','Shapes'],['go','Vehicles'],['wild','Animals'],['animals','More animals'],['more','Other']];
+// "light" mixes in white, and more each time it is repeated
+export const SHADES=['Normal','Light','Light light','Lightest'];
+export function shade(i,l=0){
+  const k=[0,.42,.66,.82][l]||0,n=parseInt(COLORS[i].hex.slice(1),16);
+  return'#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(255-v)*k).toString(16).padStart(2,'0')).join('');
+}
 export const COLOR_ORDER=[0,1,2,3,4,5,6,7,20,8,9,10,11,12,13,14,15,16,17,18,19];
 
 // name, from month, to month (baby fits while from <= age+0.5 < to), shoe size?
@@ -104,7 +114,7 @@ export function status(baby,item,ym){
   return ym<a?'soon':ym>b?'outgrown':suits(item,weather(baby.state,ym))?'now':'weather';
 }
 export function itemName(it){
-  const n=(COLORS[it.c1].name+' '+TYPES[it.type].name+(it.pat?' with '+COLORS[it.c2].name+' '+PATTERNS[it.pat].name:'')).toLowerCase();
+  const light=n=>'light '.repeat(n||0),n=(light(it.l1)+COLORS[it.c1].name+' '+TYPES[it.type].name+(it.pat?' with '+light(it.l2)+COLORS[it.c2].name+' '+PATTERNS[it.pat].name:'')).toLowerCase();
   return n[0].toUpperCase()+n.slice(1);
 }
 export function fitSentence(baby,it){

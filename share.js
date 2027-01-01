@@ -18,7 +18,7 @@ async function inflate(u8){
 
 // Code = BC1 + Z(compressed) or R(raw) + body length (4) + checksum (6) + body
 export async function makeCode(babies){
-  const data=[1,babies.map(b=>[b.id,b.name,b.born,b.state,b.nudge,b.u,b.items.map(i=>i.del?[i.id,i.u]:[i.id,i.u,i.type,i.c1,i.c2,i.pat,i.size,i.qty,i.wear,+!!i.packed,i.brand,i.notes])])];
+  const data=[1,babies.map(b=>[b.id,b.name,b.born,b.state,b.nudge,b.u,b.items.map(i=>i.del?[i.id,i.u]:[i.id,i.u,i.type,i.c1,i.c2,i.pat,i.size,i.qty,i.wear,+!!i.packed,i.brand,i.notes,...(i.l1||i.l2?[i.l1||0,i.l2||0]:[])])])];
   let u8=new TextEncoder().encode(JSON.stringify(data)),k='R';
   try{const z=await pipe(u8,new CompressionStream('deflate-raw'));if(z.length<u8.length){u8=z;k='Z'}}catch{}
   const body=enc(u8);return'BC1'+k+b62(body.length,4)+b62(crc(u8),6)+body;
@@ -43,7 +43,7 @@ export async function readCode(text){
           if(!okId(i[0])||!int(i[1],0,1e10)){skipped++;return[]}
           if(i.length===2)return[{id:i[0],u:i[1],del:1}];
           if(!int(i[2],0,TYPES.length-1)||!int(i[3],0,COLORS.length-1)||!int(i[4],0,COLORS.length-1)||!int(i[5],0,PATTERNS.length-1)||!int(i[6],0,SIZES.length-1)||!int(i[7],1,99)||!int(i[8],0,WEAR.length-1)){skipped++;return[]}
-          return[{id:i[0],u:i[1],type:i[2],c1:i[3],c2:i[4],pat:i[5],size:i[6],qty:i[7],wear:i[8],packed:!!i[9],brand:str(i[10],40),notes:str(i[11],200)}];
+          return[{id:i[0],u:i[1],type:i[2],c1:i[3],c2:i[4],pat:i[5],size:i[6],qty:i[7],wear:i[8],packed:!!i[9],brand:str(i[10],40),notes:str(i[11],200),l1:int(i[12],0,3)?i[12]:0,l2:int(i[13],0,3)?i[13]:0}];
         })}));
       if(babies.length)return{babies,skipped};
     }catch{}

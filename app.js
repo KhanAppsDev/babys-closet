@@ -1,4 +1,4 @@
-import{TYPES,GROUPS,COLORS,COLOR_ORDER,PATTERNS,PAT_GROUPS,SIZES,SIZE_ORDER,SHOE_ORDER,WEAR,STATES,STATE,WX,MON,weather,season,nowYM,ymLong,ymShort,range,ageText,fitWindow,suits,status,itemName,fitSentence,gaps,sizeForAge}from'./data.js';
+import{TYPES,TYPE_ORDER,GROUPS,COLORS,COLOR_ORDER,SHADES,shade,PATTERNS,PAT_GROUPS,SIZES,SIZE_ORDER,SHOE_ORDER,WEAR,STATES,STATE,WX,MON,weather,season,nowYM,ymLong,ymShort,range,ageText,fitWindow,suits,status,itemName,fitSentence,gaps,sizeForAge}from'./data.js';
 import{garment}from'./garments.js';
 import{makeCode,readCode,merge}from'./share.js';
 import{describe}from'./describe.js';
@@ -13,7 +13,7 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- saved on this phone ---------- */
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d?.babies))return d}catch{}return{babies:[]}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d?.babies)){for(const b of d.babies)for(const i of b.items)if(!i.del){i.l1??=0;i.l2??=0}return d}}catch{}return{babies:[]}}
 let db=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('This phone is out of space, so that wasn’t saved.');return false}}
 addEventListener('storage',e=>{if(e.key===KEY){db=load();if(!sheet.open)render()}});
@@ -167,7 +167,7 @@ function closetBody(b){
   const groups=GROUPS.filter(([g])=>vis.some(i=>TYPES[i.type].group===g));
   if(ui.group!=='all'&&!groups.some(([g])=>g===ui.group))ui.group='all';
   const order=GROUPS.map(g=>g[0]),list=vis.filter(i=>ui.group==='all'||TYPES[i.type].group===ui.group)
-    .sort((x,y)=>order.indexOf(TYPES[x.type].group)-order.indexOf(TYPES[y.type].group)||x.type-y.type||SIZES[x.size].lo-SIZES[y.size].lo||(x.id<y.id?-1:1));
+    .sort((x,y)=>order.indexOf(TYPES[x.type].group)-order.indexOf(TYPES[y.type].group)||TYPE_ORDER.indexOf(x.type)-TYPE_ORDER.indexOf(y.type)||SIZES[x.size].lo-SIZES[y.size].lo||(x.id<y.id?-1:1));
   const label=SHOW.find(s=>s[0]===ui.show)[1].toLowerCase();
   return`<div class="chips scroll" role="group" aria-label="Which clothes to show">${SHOW.map(([v,l])=>`<button type="button" data-do="show" data-v="${v}" aria-pressed="${ui.show===v}">${l}<b>${n[v]}</b></button>`).join('')}</div>
   <div class="wardrobe"><div class="crown"></div><div class="inside">
@@ -189,7 +189,7 @@ function bindCloset(b){bindRails($('#closet-body'),id=>{lastPick=id;$('#picked')
 let mixPick={};
 function mixBody(b){
   const ok=hung(b).filter(i=>status(b,i,ui.ym)==='now'),by=(...g)=>ok.filter(i=>g.includes(TYPES[i.type].group)),hats=ok.filter(i=>['sunhat','beanie'].includes(TYPES[i.type].id));
-  const rows=[['Hats',hats],...(ui.mix==='two'?[['Tops',[...by('top'),...ok.filter(i=>TYPES[i.type].id==='onesie')]],['Bottoms',by('bottom')]]:[['One-pieces',by('one')]]),['Socks and shoes',by('feet')],['Outerwear',by('layer')]];
+  const rows=[['Hats',hats],...(ui.mix==='two'?[['Tops',[...by('top'),...ok.filter(i=>TYPES[i.type].id.startsWith('onesie'))]],['Bottoms',by('bottom')]]:[['One-pieces',by('one')]]),['Socks and shoes',by('feet')],['Outerwear',by('layer')]];
   const must=ui.mix==='two'?['Tops','Bottoms']:['One-pieces'],show=rows.filter(([l,x])=>x.length||must.includes(l));
   return show.some(([,x])=>x.length)?`<div class="mixer">${show.map(([l,x])=>x.length?rail(x,'mix',l):`<p class="none">No ${l.toLowerCase()} to wear in ${ymLong(ui.ym)}</p>`).join('')}</div>`
     :`<div class="card empty-card"><p>Nothing in the closet fits ${esc(b.name)} and suits the weather in ${ymLong(ui.ym)}.</p><button type="button" class="link" data-do="add">Add clothes</button></div>`;
@@ -207,7 +207,7 @@ function aheadView(b){
   <div class="chart" tabindex="0" role="region" aria-label="When each piece fits" style="--n:${ms.length}"><div class="bands">${ms.map(m=>`<i style="background:var(--wx-${weather(b.state,m)})"></i>`).join('')}</div>
   <div class="row head"><span class="lab"></span>${ms.map((m,i)=>`<span class="mo">${m%12===0||i===0?`<b>${Math.floor(m/12)}</b>`:''}${MON[m%12].slice(0,3)}<small>${m-b.born}m</small></span>`).join('')}</div>
   ${items.map(it=>{const[a,z]=fitWindow(b,it),s=Math.max(a,from),e=Math.min(z,to);if(s>to)return'';const good=[];for(let m=s;m<=e;m++)good.push(suits(it,weather(b.state,m)));
-    return`<button type="button" class="row" data-do="edit-item" data-id="${it.id}" aria-label="${esc(itemName(it))}, ${SIZES[it.size].name}, fits ${range(a,z)}"><span class="lab">${garment(it)}<small>${SIZES[it.size].name}</small></span><span class="bar" style="grid-column:${s-from+2}/${e-from+3};--c:${COLORS[it.c1].hex}">${good.map(g=>`<i class="${g?'':'bad'}"></i>`).join('')}</span></button>`}).join('')}</div>`;
+    return`<button type="button" class="row" data-do="edit-item" data-id="${it.id}" aria-label="${esc(itemName(it))}, ${SIZES[it.size].name}, fits ${range(a,z)}"><span class="lab">${garment(it)}<small>${SIZES[it.size].name}</small></span><span class="bar" style="grid-column:${s-from+2}/${e-from+3};--c:${shade(it.c1,it.l1)}">${good.map(g=>`<i class="${g?'':'bad'}"></i>`).join('')}</span></button>`}).join('')}</div>`;
 }
 
 /* ---------- tips ---------- */
@@ -257,11 +257,11 @@ function foundCard(){
 }
 
 /* ---------- add or edit clothes ---------- */
-let draft=null,draftNew=true;
+let draft=null,draftNew=true,pane='kind',kindGroup='one',patGroup='basic',colorOf='1';
 function editItem(id){const it=baby().items.find(i=>i.id===id);if(it){draft={...it};draftNew=false;itemSheet()}}
 function addItem(type,size){
   const b=baby();type??=0;
-  draft={type,c1:9,c2:0,pat:0,size:size??sizeForAge(ui.ym-b.born,b.nudge),qty:1,wear:0,packed:false,brand:'',notes:''};fixSize();draftNew=true;itemSheet();
+  draft={type,c1:9,l1:0,c2:0,l2:0,pat:0,size:size??sizeForAge(ui.ym-b.born,b.nudge),qty:1,wear:0,packed:false,brand:'',notes:''};fixSize();draftNew=true;itemSheet();
 }
 const isFoot=()=>['shoes','sandals','boots'].includes(TYPES[draft.type].id);
 function fixSize(){ // shoe sizes only make sense on shoes, so switch to the matching size
@@ -270,34 +270,46 @@ function fixSize(){ // shoe sizes only make sense on shoes, so switch to the mat
   else if(!isFoot()&&s.shoe)draft.size=[2,3,4,5,6,7,8,9].find(i=>SIZES[i].hi>s.lo);
 }
 const sizeOpts=()=>(isFoot()?[...SHOE_ORDER,...SIZE_ORDER]:SIZE_ORDER).map(i=>[i,SIZES[i].name]);
+const PANES=[['kind','Kind'],['size','Size'],['color','Color'],['pattern','Pattern'],['more','More']];
+const followDraft=()=>{kindGroup=TYPES[draft.type].group;patGroup=PATTERNS[draft.pat].group};
 function itemSheet(){
-  const b=baby(),others=db.babies.filter(x=>x!==b);
+  pane='kind';colorOf='1';followDraft();
   openSheet(`<form id="item-form">${sheetHead(draftNew?'Add clothes':'Edit')}
   <div class="preview"><div id="prev"></div><p id="prev-text"></p></div>
-  <label class="field"><span>Describe it</span><input id="say" autocomplete="off" enterkeyhint="done" placeholder="Brown romper with red trucks, 6-9M"><small>Type or dictate it and the choices below fill in. Or just tap them.</small></label>
-  <fieldset><legend>What is it?</legend>${GROUPS.map(([g,l])=>`<h3>${l}</h3><div class="tiles" role="radiogroup" aria-label="${l}">${TYPES.filter(t=>t.group===g).map(t=>`<label><input type="radio" name="type" value="${t.i}" ${t.i===draft.type?'checked':''}><span>${garment({type:t.i,c1:0,c2:9,pat:0})}${t.name}</span></label>`).join('')}</div>`).join('')}</fieldset>
-  <fieldset><legend>Size</legend><div id="sizes">${radios('size',sizeOpts(),draft.size)}</div></fieldset>
-  <fieldset><legend>Main color</legend>${radios('c1',COLOR_ORDER.map(i=>COLORS[i]).map(c=>[c.i,`<i>${c.name}</i>`,`style="--c:${c.hex}" title="${c.name}"`]),draft.c1,'swatches')}</fieldset>
-  <fieldset><legend>Pattern</legend><div id="pats"></div></fieldset>
-  <fieldset><legend>Pattern and trim color</legend>${radios('c2',COLOR_ORDER.map(i=>COLORS[i]).map(c=>[c.i,`<i>${c.name}</i>`,`style="--c:${c.hex}" title="${c.name}"`]),draft.c2,'swatches')}</fieldset>
-  <fieldset class="qty"><legend>How many?</legend><button type="button" class="icon-btn" data-do="qty" data-d="-1" aria-label="One fewer">−</button><output id="qty">${draft.qty}</output><button type="button" class="icon-btn" data-do="qty" data-d="1" aria-label="One more">+</button></fieldset>
-  <fieldset><legend>Best for</legend>${radios('wear',WEAR.map((w,i)=>[i,w[0]]),draft.wear)}<small>Usual goes by the kind of clothes. Change it for, say, a fleece romper.</small></fieldset>
-  <label class="field"><span>Brand</span><input name="brand" maxlength="40" autocomplete="off" value="${esc(draft.brand)}"></label>
-  <label class="field"><span>Notes</span><textarea name="notes" maxlength="200" rows="2">${esc(draft.notes)}</textarea></label>
-  ${draftNew?'':`<div class="item-more">${others.map(o=>`<button type="button" class="btn small" data-do="give" data-id="${draft.id}" data-to="${o.id}"><b>Hand down to ${esc(o.name)}</b></button>`).join('')}
-    <button type="button" class="btn small" data-do="${draft.packed?'unpack':'pack'}" data-id="${draft.id}"><b>${draft.packed?'Put back in closet':'Pack away'}</b></button><button type="button" class="link danger" data-do="remove" data-id="${draft.id}">Delete</button></div>`}
-  <footer class="sheet-foot">${draftNew?'<button type="submit" value="more" class="btn"><b>Save, add another</b></button>':''}<button type="submit" value="done" class="btn main"><b>Save</b></button></footer></form>`,'full');
+  <input id="say" autocomplete="off" enterkeyhint="done" aria-label="Describe it" placeholder="Describe it: light blue romper with red trucks">
+  <div class="panes" role="group" aria-label="What to choose">${PANES.map(([v,l])=>`<button type="button" data-do="pane" data-v="${v}">${l}</button>`).join('')}</div>
+  <div id="pane"></div>
+  <footer class="sheet-foot">${draftNew?'<button type="submit" value="more" class="btn"><b>Save, add more</b></button>':''}<button type="submit" value="done" class="btn main"><b>Save</b></button></footer></form>`,'full');
   syncDraft();
 }
-function syncDraft(pats=true){
-  const b=baby(),f=fitSentence(b,draft);
+const subTabs=(what,groups,on)=>`<div class="subs" role="group">${groups.map(([g,l])=>`<button type="button" data-do="${what}" data-v="${g}" aria-pressed="${g===on}">${l}</button>`).join('')}</div>`;
+const PANE={
+  kind:()=>subTabs('kind-group',GROUPS.map(([g,l])=>[g,{one:'One-piece',layer:'Outer',feet:'Feet',extra:'Extras'}[g]||l]),kindGroup)+radios('type',TYPE_ORDER.filter(t=>TYPES[t].group===kindGroup).map(t=>[t,garment({...draft,type:t})+TYPES[t].name]),draft.type,'tiles'),
+  size:()=>radios('size',sizeOpts(),draft.size)+`<fieldset class="qty"><legend>How many?</legend><button type="button" class="icon-btn" data-do="qty" data-d="-1" aria-label="One fewer">−</button><output id="qty">${draft.qty}</output><button type="button" class="icon-btn" data-do="qty" data-d="1" aria-label="One more">+</button></fieldset>`,
+  color(){
+    const c='c'+colorOf,l='l'+colorOf;
+    return radios('colorOf',[['1','Clothes'],['2','Pattern and trim']],colorOf,'seg')
+      +radios(c,COLOR_ORDER.map(i=>[i,`<i>${COLORS[i].name}</i>`,`style="--c:${shade(i,draft[l])}"`]),draft[c],'swatches')
+      +radios(l,SHADES.map((n,i)=>[i,n]),draft[l],'seg');
+  },
+  pattern:()=>subTabs('pat-group',PAT_GROUPS,patGroup)+radios('pat',PATTERNS.flatMap((p,i)=>p.group===patGroup||(!i&&patGroup==='basic')?[[i,garment({...draft,type:1,c2:draft.c2,pat:i})+cap(p.name)]]:[]),draft.pat,'tiles five'),
+  more(){
+    const b=baby(),others=db.babies.filter(x=>x!==b);
+    return`<fieldset><legend>Best for</legend>${radios('wear',WEAR.map((w,i)=>[i,w[0]]),draft.wear)}<small>Usual goes by the kind of clothes. Change it for, say, a fleece romper.</small></fieldset>
+    <label class="field"><span>Brand</span><input name="brand" maxlength="40" autocomplete="off" value="${esc(draft.brand)}"></label>
+    <label class="field"><span>Notes</span><textarea name="notes" maxlength="200" rows="2">${esc(draft.notes)}</textarea></label>
+    ${draftNew?'':`<div class="item-more">${others.map(o=>`<button type="button" class="btn small" data-do="give" data-id="${draft.id}" data-to="${o.id}"><b>Hand down to ${esc(o.name)}</b></button>`).join('')}
+      <button type="button" class="btn small" data-do="${draft.packed?'unpack':'pack'}" data-id="${draft.id}"><b>${draft.packed?'Put back in closet':'Pack away'}</b></button><button type="button" class="link danger" data-do="remove" data-id="${draft.id}">Delete</button></div>`}`;
+  },
+};
+// Redraws the preview and the open tab from the draft, keeping keyboard focus where it was
+function syncDraft(){
+  const b=baby(),f=fitSentence(b,draft),el=document.activeElement,keep=$('#pane').contains(el)&&el.type==='radio'?el.name:null;
   $('#prev').innerHTML=garment(draft,{hang:1});
-  $('#prev-text').innerHTML=`<b>${esc(itemName(draft))}, ${SIZES[draft.size].name}</b><span class="${f.ok?'':'warn'}">${esc(f.text)}</span>`;
-  if(pats){
-    const keep=document.activeElement?.name==='pat',open=$$('#pats details[open]').map(d=>d.dataset.g),mine=PATTERNS[draft.pat].group;
-    $('#pats').innerHTML=PAT_GROUPS.map(([g,l])=>`<details data-g="${g}" ${open.includes(g)||g===mine||g==='basic'?'open':''}><summary>${l}</summary>${radios('pat',PATTERNS.flatMap((p,i)=>p.group===g?[[i,garment({type:1,c1:draft.c1,c2:draft.c2,pat:i})+cap(p.name)]]:[]),draft.pat,'tiles')}</details>`).join('');
-    if(keep)$('#pats input:checked').focus({preventScroll:true});
-  }
+  $('#prev-text').innerHTML=`<b>${esc(itemName(draft))}, <i>${SIZES[draft.size].name}${draft.qty>1?` (${draft.qty})`:''}</i></b><span class="${f.ok?'':'warn'}">${esc(f.text)}</span>`;
+  $('#pane').innerHTML=PANE[pane]();
+  $$('.panes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===pane));
+  if(keep)$(`#pane [name=${keep}]:checked`)?.focus({preventScroll:true});
 }
 
 /* ---------- changes to the closet ---------- */
@@ -342,7 +354,8 @@ const DO={
   shuffle(){$$('.mixer .rail').forEach(r=>{const k=r.children,c=[...k].filter(x=>x!==centered(r));centerOn(r,c[Math.floor(Math.random()*c.length)],true)})},
   add(d){addItem(d.type&&+d.type,d.size&&+d.size)},
   'edit-item':d=>editItem(d.id),
-  qty(d){draft.qty=Math.min(99,Math.max(1,draft.qty+ +d.d));$('#qty').textContent=draft.qty},
+  qty(d){draft.qty=Math.min(99,Math.max(1,draft.qty+ +d.d));syncDraft();$(`[data-do=qty][data-d="${d.d}"]`).focus()},
+  pane(d){pane=d.v;syncDraft();$('#pane').scrollTop=0},'kind-group'(d){kindGroup=d.v;syncDraft();$('#pane .subs [aria-pressed=true]').focus()},'pat-group'(d){patGroup=d.v;syncDraft();$('#pane .subs [aria-pressed=true]').focus()},
   pack(d){const b=baby(),it=b.items.find(i=>i.id===d.id);put(b,{...it,packed:true});save();closeSheet();render();toast('Packed away. Find it under Tips.','Undo',()=>DO.unpack(d))},
   'pack-all'(){const b=baby(),ids=hung(b).filter(i=>fitWindow(b,i)[1]<nowYM()).map(i=>i.id);ids.forEach(id=>put(b,{...b.items.find(i=>i.id===id),packed:true}));save();render();toast(`${ids.length} packed away.`,'Undo',()=>{ids.forEach(id=>put(b,{...b.items.find(i=>i.id===id),packed:false}));save();render()})},
   unpack(d){const b=baby(),it=b.items.find(i=>i.id===d.id);put(b,{...it,packed:false});save();closeSheet();render()},
@@ -396,16 +409,17 @@ document.addEventListener('input',e=>{
   else if(t.id==='say'){
     const d=describe(t.value);if(!Object.keys(d).length)return;
     Object.assign(draft,d);
-    if(draft.pat&&draft.c2===draft.c1)draft.c2=d.c2===undefined?(draft.c1===0?10:0):draft.c2;
-    if(d.type!==undefined||d.size!==undefined){fixSize();$('#sizes').innerHTML=radios('size',sizeOpts(),draft.size)}
-    for(const n of['type','c1','c2'])$(`#item-form [name=${n}][value="${draft[n]}"]`).checked=true;
-    $('#qty').textContent=draft.qty;syncDraft();
+    if(draft.pat&&draft.c2===draft.c1&&draft.l2===draft.l1){draft.c2=draft.c1===0?10:0;draft.l2=0}
+    if(d.type!==undefined||d.size!==undefined)fixSize();
+    followDraft();syncDraft();
   }
   else if(t.form?.id==='item-form'){
     if(t.name==='brand'||t.name==='notes'){draft[t.name]=t.value;return}
-    draft[t.name]=+t.value;
-    if(t.name==='type'){fixSize();$('#sizes').innerHTML=radios('size',sizeOpts(),draft.size)}
-    syncDraft(t.name==='c1'||t.name==='c2');
+    if(t.name==='colorOf')colorOf=t.value;else draft[t.name]=+t.value;
+    if(t.name==='type')fixSize();
+    // a pattern in the same color as the clothes would be invisible
+    if(t.name==='pat'&&draft.pat&&draft.c2===draft.c1&&draft.l2===draft.l1){draft.c2=draft.c1===0?10:0;draft.l2=0}
+    syncDraft();
   }
 });
 document.addEventListener('submit',e=>{
@@ -426,10 +440,11 @@ document.addEventListener('submit',e=>{
     const b=baby(),more=e.submitter?.value==='more',it=put(b,{...draft,id:draft.id||newId(),brand:draft.brand.trim(),notes:draft.notes.trim()});
     if(!save())return;lastPick=it.id;
     if(ui.view==='closet'){const s=status(b,it,ui.ym);if(ui.show!=='all'&&ui.show!==s)ui.show=s;if(ui.group!=='all')ui.group=TYPES[it.type].group}
-    if(more){draft={...draft,notes:'',qty:1};delete draft.id;$('[name=notes]').value='';$('#say').value='';$('#qty').textContent=1;sheet.scrollTo({top:0,behavior:calm.matches?'instant':'smooth'});render();toast('Saved. Ready for the next one.')}
+    if(more){draft={...draft,notes:'',qty:1};delete draft.id;$('#say').value='';pane='kind';syncDraft();render();toast('Saved. Ready for the next one.')}
     else{closeSheet();render();const[a]=fitWindow(b,it);toast(ui.ym<a?`Saved. It fits from ${ymLong(a)}.`:'Saved.')}
   }
 });
+sheet.addEventListener('keydown',e=>{if(e.target.id==='say'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 sheet.addEventListener('click',e=>{if(e.target===sheet&&!sheet.classList.contains('full'))closeSheet()});
 
 render();
