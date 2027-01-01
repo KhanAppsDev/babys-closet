@@ -277,7 +277,7 @@ function foundCard(){
 }
 
 /* ---------- add or edit clothes ---------- */
-let draft=null,draftNew=true,pane='kind',kindGroup='one',patGroup='basic',colorOf='1';
+let sayTimer,draft=null,draftNew=true,pane='kind',colorOf='1',spot={};
 function editItem(id){const it=baby().items.find(i=>i.id===id);if(it){draft={...it};draftNew=false;itemSheet()}}
 function addItem(type,size){
   const b=baby();type??=0;
@@ -291,32 +291,36 @@ function fixSize(){ // shoe sizes only make sense on shoes, so switch to the mat
 }
 const sizeOpts=()=>(isFoot()?[...SHOE_ORDER,...SIZE_ORDER]:SIZE_ORDER).map(i=>[i,SIZES[i].name]);
 const PANES=[['kind','Kind'],['size','Size'],['color','Color'],['pattern','Pattern'],['text','Text'],['more','More']];
-const followDraft=()=>{kindGroup=TYPES[draft.type].group;patGroup=PATTERNS[draft.pat].group};
+const followDraft=()=>{spot={}}; // look for the chosen one again instead of where the list was left
 function itemSheet(){
   pane='kind';colorOf='1';followDraft();
   openSheet(`<form id="item-form">${sheetHead(draftNew?'Add clothes':'Edit')}
   <div class="preview"><div id="prev"></div><p id="prev-text"></p></div>
   <input id="say" autocomplete="off" enterkeyhint="done" aria-label="Describe it" placeholder="Describe it: blue romper with red trucks">
-  <div class="panes" role="group" aria-label="What to choose">${PANES.map(([v,l])=>`<button type="button" data-do="pane" data-v="${v}">${l}</button>`).join('')}</div>
-  <div id="pane"></div>
+  <div id="stage"><div id="pane" class="sheet-page"></div></div>
+  <div class="panes" role="group" aria-label="Steps">${PANES.map(([v,l])=>`<button type="button" data-do="pane" data-v="${v}">${l}</button>`).join('')}</div>
   <footer class="sheet-foot">${draftNew?'<button type="submit" value="more" class="btn"><b>Save, add more</b></button>':''}<button type="submit" value="done" class="btn main"><b>Save</b></button></footer></form>`,'full');
   syncDraft();
 }
-const subTabs=(what,groups,on)=>`<div class="subs" role="group">${groups.map(([g,l])=>`<button type="button" data-do="${what}" data-v="${g}" aria-pressed="${g===on}">${l}</button>`).join('')}</div>`;
+// Every group in one list that scrolls up and down, with the group names in a column on the left to jump by
+const stack=(what,groups,mine,tiles)=>`<div class="with-rail"><div class="jump" role="group" aria-label="Jump to">${groups.map(([g,l])=>`<button type="button" data-do="jump" data-v="${g}" ${g===mine?'class="mine"':''}>${l}</button>`).join('')}</div>
+  <div class="leaf" role="radiogroup" aria-label="${what}">${groups.map(([g,l])=>`<section data-g="${g}"><h3>${l}</h3><div class="tiles">${tiles(g)}</div></section>`).join('')}</div></div>`;
+const tile=(name,v,on,html)=>`<label><input type="radio" name="${name}" value="${v}" ${on?'checked':''}><span>${html}</span></label>`;
+const page=html=>`<div class="leaf">${html}</div>`;
 const paint=k=>radios('c'+k,COLOR_ORDER.map(i=>[i,`<i>${COLORS[i].name}</i>`,`style="--c:${shade(i,draft['l'+k])}"`]),draft['c'+k],'swatches')+radios('l'+k,SHADES.map(([v,n])=>[v,`<i>${n}</i>`,`style="--c:${shade(draft['c'+k],v)}"`]),draft['l'+k],'swatches shades');
 const PANE={
-  kind:()=>subTabs('kind-group',GROUPS.map(([g,l])=>[g,{one:'One-piece',layer:'Outer',feet:'Feet',extra:'Extras'}[g]||l]),kindGroup)+radios('type',TYPE_ORDER.filter(t=>TYPES[t].group===kindGroup).map(t=>[t,garment({...draft,type:t})+TYPES[t].name]),draft.type,'tiles five'),
-  size:()=>radios('size',sizeOpts(),draft.size)+`<fieldset class="qty"><legend>How many?</legend><button type="button" class="icon-btn" data-do="qty" data-d="-1" aria-label="One fewer">−</button><output id="qty">${draft.qty}</output><button type="button" class="icon-btn" data-do="qty" data-d="1" aria-label="One more">+</button></fieldset>`,
-  color:()=>radios('colorOf',[['1','Clothes'],['2','Pattern and trim']],colorOf,'seg')+paint(colorOf),
-  text:()=>`<input name="text" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Words on the clothes" placeholder="Words on it: Mom’s best friend" value="${esc(draft.text)}">`+paint(3),
-  pattern:()=>subTabs('pat-group',PAT_GROUPS,patGroup)+radios('pat',PATTERNS.flatMap((p,i)=>p.group===patGroup||(!i&&patGroup==='basic')?[[i,garment({...draft,type:1,text:'',pat:i})+cap(p.name)]]:[]),draft.pat,'tiles five'),
+  kind:()=>stack('Kind',GROUPS.map(([g,l])=>[g,{feet:'Socks, shoes',extra:'Hats, extras'}[g]||l]),TYPES[draft.type].group,g=>TYPE_ORDER.filter(t=>TYPES[t].group===g).map(t=>tile('type',t,t===draft.type,garment({...draft,type:t})+TYPES[t].name)).join('')),
+  size:()=>page(radios('size',sizeOpts(),draft.size)+`<fieldset class="qty"><legend>How many?</legend><button type="button" class="icon-btn" data-do="qty" data-d="-1" aria-label="One fewer">−</button><output id="qty">${draft.qty}</output><button type="button" class="icon-btn" data-do="qty" data-d="1" aria-label="One more">+</button></fieldset>`),
+  color:()=>radios('colorOf',[['1','Clothes'],['2','Pattern and trim']],colorOf,'seg')+page(paint(colorOf)),
+  text:()=>page(`<input name="text" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Words on the clothes" placeholder="Words on it: Mom’s best friend" value="${esc(draft.text)}">`+paint(3)),
+  pattern:()=>stack('Pattern',PAT_GROUPS,PATTERNS[draft.pat].group,g=>PATTERNS.map((p,i)=>p.group===g?tile('pat',i,i===draft.pat,garment({...draft,type:1,text:'',pat:i})+cap(p.name)):'').join('')),
   more(){
     const b=baby(),others=db.babies.filter(x=>x!==b);
-    return`<fieldset><legend>Best for</legend>${radios('wear',WEAR.map((w,i)=>[i,w[0]]),draft.wear)}<small>Usual goes by the kind of clothes. Change it for, say, a fleece romper.</small></fieldset>
+    return page(`<fieldset><legend>Best for</legend>${radios('wear',WEAR.map((w,i)=>[i,w[0]]),draft.wear)}<small>Usual goes by the kind of clothes. Change it for, say, a fleece romper.</small></fieldset>
     <label class="field"><span>Brand</span><input name="brand" maxlength="40" autocomplete="off" value="${esc(draft.brand)}"></label>
     <label class="field"><span>Notes</span><textarea name="notes" maxlength="200" rows="2">${esc(draft.notes)}</textarea></label>
     ${draftNew?'':`<div class="item-more">${others.map(o=>`<button type="button" class="btn small" data-do="give" data-id="${draft.id}" data-to="${o.id}"><b>Hand down to ${esc(who(o))}</b></button>`).join('')}
-      <button type="button" class="btn small" data-do="${draft.packed?'unpack':'pack'}" data-id="${draft.id}"><b>${draft.packed?'Put back in closet':'Pack away'}</b></button><button type="button" class="link danger" data-do="remove" data-id="${draft.id}">Delete</button></div>`}`;
+      <button type="button" class="btn small" data-do="${draft.packed?'unpack':'pack'}" data-id="${draft.id}"><b>${draft.packed?'Put back in closet':'Pack away'}</b></button><button type="button" class="link danger" data-do="remove" data-id="${draft.id}">Delete</button></div>`}`);
   },
 };
 function syncPreview(){
@@ -324,11 +328,29 @@ function syncPreview(){
   $('#prev').innerHTML=garment(draft,{hang:1});
   $('#prev-text').innerHTML=`<b>${esc(itemName(draft))}, <i>${SIZES[draft.size].name}${draft.qty>1?` (${draft.qty})`:''}</i></b><span class="${f.ok?'':'warn'}">${esc(f.text)}</span>`;
 }
+// Puts a step's list where it was left, or else at the group holding the chosen one, and keeps the left column in step
+function place(box,p){
+  const leaf=$('.leaf',box),jump=$('.jump',box);if(!leaf)return;
+  const secs=$$('section[data-g]',leaf),mine=$('input:checked',leaf)?.closest('section');
+  if(jump)secs.at(-1).style.minHeight=leaf.clientHeight+'px'; // so the last group can reach the top too
+  leaf.scrollTop=spot[p]??(jump&&mine&&mine!==secs[0]?mine.offsetTop:0);
+  if(box.classList.contains('ghost'))return mark(jump,secs,leaf);
+  spot[p]=leaf.scrollTop;mark(jump,secs,leaf);
+  leaf.onscroll=()=>{spot[p]=leaf.scrollTop;mark(jump,secs,leaf)};
+}
+function mark(jump,secs,leaf){
+  if(!jump)return;
+  const at=secs.findLast(x=>x.offsetTop<=leaf.scrollTop+24)||secs[0],b=$(`[data-v=${at.dataset.g}]`,jump);
+  if(b.getAttribute('aria-pressed')==='true')return;
+  $$('button',jump).forEach(x=>x.setAttribute('aria-pressed',x===b));
+  jump.scrollTop=b.offsetTop-jump.clientHeight/2+b.offsetHeight/2;
+}
 // Redraws the preview and the open tab from the draft, keeping keyboard focus where it was
 function syncDraft(){
   const el=document.activeElement,keep=$('#pane').contains(el)&&el.type==='radio'?el.name:null;
   syncPreview();
-  $('#pane').innerHTML=PANE[pane]();
+  const old=$('#pane .leaf');if(old&&$('#pane').dataset.at===pane&&pane in spot)spot[pane]=old.scrollTop;
+  $('#pane').innerHTML=PANE[pane]();$('#pane').dataset.at=pane;place($('#pane'),pane);
   $$('.panes button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===pane));
   if(keep)$(`#pane [name=${keep}]:checked`)?.focus({preventScroll:true});
 }
@@ -359,28 +381,59 @@ function partial(){const b=baby(),el=$('#closet-body');const sc=$('.chips.scroll
 
 // Redraws without losing the place on the page or in the chart
 function redraw(focus){const c=$('.chart'),x=c?.scrollLeft,y=c?.scrollTop,p=scrollY;render();scrollTo(0,p);const n=$('.chart');if(n){n.scrollLeft=x||0;n.scrollTop=y||0}if(focus)$(focus)?.focus({preventScroll:true})}
-// Opens an add-screen tab, sliding in from the side it sits on
-function showPane(v){
-  const at=x=>PANES.findIndex(p=>p[0]===x),dir=at(v)-at(pane);if(!dir)return;
-  pane=v;syncDraft();const el=$('#pane');el.scrollTop=0;
-  if(!calm.matches)el.animate([{transform:`translateX(${dir>0?60:-60}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:190,easing:'ease-out'});
+/* Moving around the add screen: up and down stays inside a step, sideways always changes the step,
+   wherever the swipe starts. The next step is laid beside the open one and follows the finger. */
+const stepAt=p=>PANES.findIndex(x=>x[0]===p);
+let turn=null;
+function beginTurn(to,dir){
+  const here=pane;pane=to;const html=PANE[to]();pane=here;
+  const ghost=document.createElement('div');ghost.className='sheet-page ghost';ghost.inert=true;
+  ghost.innerHTML=html.replace(/ name="/g,' data-name="').replace(/ id="/g,' data-id="'); // must not join the real form
+  $('#stage').append(ghost);place(ghost,to);
+  $$('.panes button').forEach(x=>x.classList.toggle('coming',x.dataset.v===to));
+  turn={to,dir,ghost,from:$('#pane'),next:ghost,w:$('#stage').clientWidth};dragTurn(0);
 }
-// Swiping sideways anywhere on the open tab moves to the next or previous one
+function dragTurn(dx){const t=turn;t.dx=dx;t.from.style.transform=`translateX(${dx}px)`;t.next.style.transform=`translateX(${dx+t.dir*t.w}px)`}
+function dropTurn(){if(!turn)return;turn.ghost.remove();turn.from.style.transform='';turn=null;$$('.coming').forEach(x=>x.classList.remove('coming'))}
+let settle=null; // finishes a slide early if another one starts
+function endTurn(go){
+  const t=turn;if(!t)return;
+  const done=()=>{if(settle!==done)return;settle=null;t.slides?.forEach(a=>a.cancel());dropTurn();if(go){pane=t.to;syncDraft()}};
+  settle=done;
+  if(calm.matches)return done();
+  const end=go?-t.dir*t.w:0,opt={duration:go?Math.max(110,230*(1-Math.abs(t.dx)/t.w)):160,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'};
+  t.slides=[[t.from,t.dx,end],[t.next,t.dx+t.dir*t.w,end+t.dir*t.w]].map(([el,a,b])=>el.animate([{transform:`translateX(${a}px)`},{transform:`translateX(${b}px)`}],opt));
+  t.slides[0].onfinish=done;
+}
+function travel(to){
+  settle?.();const dir=Math.sign(stepAt(to)-stepAt(pane));if(!dir)return;
+  if(document.activeElement?.matches?.('#pane input,#pane textarea'))document.activeElement.blur();
+  beginTurn(to,dir);endTurn(true);
+}
 let swipe=null;
-sheet.addEventListener('touchstart',e=>{const p=e.target.closest('#pane,.panes');swipe=p&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY,side:null}:null},{passive:true});
-sheet.addEventListener('touchmove',e=>{
-  if(!swipe)return;const dx=e.touches[0].clientX-swipe.x,dy=e.touches[0].clientY-swipe.y,el=$('#pane');
-  if(swipe.side===null&&Math.hypot(dx,dy)>10)swipe.side=Math.abs(dx)>Math.abs(dy)*1.3;
-  if(!swipe.side)return;
-  const i=PANES.findIndex(p=>p[0]===pane),wall=dx>0?i===0:i===PANES.length-1;
-  swipe.dx=dx;el.style.transform=`translateX(${dx*(wall?.15:.6)}px)`;
+sheet.addEventListener('touchstart',e=>{
+  swipe=null;if(e.touches.length!==1||!$('#stage'))return;
+  if(!e.target.closest('#stage,.panes,.preview'))return;settle?.();
+  swipe={x:e.touches[0].clientX,y:e.touches[0].clientY,t:e.timeStamp,side:null};
 },{passive:true});
-const endSwipe=go=>{
-  if(!swipe)return;const{side,dx=0}=swipe;swipe=null;if(!side)return;
-  $('#pane').style.transform='';const next=PANES[PANES.findIndex(p=>p[0]===pane)+(dx<0?1:-1)];
-  if(go&&Math.abs(dx)>45&&next){document.activeElement?.blur?.();showPane(next[0])}
+sheet.addEventListener('touchmove',e=>{
+  if(!swipe)return;const dx=e.touches[0].clientX-swipe.x,dy=e.touches[0].clientY-swipe.y;
+  if(swipe.side===null&&Math.hypot(dx,dy)>9)swipe.side=Math.abs(dx)>Math.abs(dy)*1.2;
+  if(!swipe.side)return;
+  const dir=dx<0?1:-1;
+  if(dir!==swipe.dir){dropTurn();$('#pane').style.transform='';swipe.dir=dir;const to=PANES[stepAt(pane)+dir];if(to)beginTurn(to[0],dir)}
+  if(turn)dragTurn(dx);else $('#pane').style.transform=`translateX(${dx*.15}px)`; // nothing further this way
+  swipe.dx=dx;
+},{passive:true});
+const endSwipe=(e,ok)=>{
+  if(!swipe)return;const{side,dx=0,t}=swipe;swipe=null;if(!side)return;
+  if(!turn){$('#pane').style.transform='';return}
+  const fast=Math.abs(dx)/Math.max(1,e.timeStamp-t)>.35&&Math.abs(dx)>24;
+  const go=ok&&(fast||Math.abs(dx)>turn.w*.25);if(go&&document.activeElement?.matches?.('input,textarea'))document.activeElement.blur();
+  endTurn(go);
 };
-sheet.addEventListener('touchend',()=>endSwipe(true));sheet.addEventListener('touchcancel',()=>endSwipe(false));
+sheet.addEventListener('touchend',e=>endSwipe(e,true));sheet.addEventListener('touchcancel',e=>endSwipe(e,false));
+sheet.addEventListener('close',()=>{settle=null;swipe=null;turn=null});
 const DO={
   close:closeSheet,home:()=>go('home'),setup:()=>go('setup'),
   open(d,el){ui.baby=d.id;ui.ym=nowYM();ui.show='now';ui.group='all';const doors=$('#doors');
@@ -404,7 +457,7 @@ const DO={
   add(d){addItem(d.type&&+d.type,d.size&&+d.size)},
   'edit-item':d=>editItem(d.id),
   qty(d){draft.qty=Math.min(99,Math.max(1,draft.qty+ +d.d));syncDraft();$(`[data-do=qty][data-d="${d.d}"]`).focus()},
-  pane:d=>showPane(d.v),'kind-group'(d){kindGroup=d.v;syncDraft();$('#pane .subs [aria-pressed=true]').focus()},'pat-group'(d){patGroup=d.v;syncDraft();$('#pane .subs [aria-pressed=true]').focus()},
+  pane:d=>travel(d.v),jump(d){const l=$('#pane .leaf');l.scrollTo({top:$(`section[data-g=${d.v}]`,l).offsetTop,behavior:calm.matches?'instant':'smooth'})},
   pack(d){const b=baby(),it=b.items.find(i=>i.id===d.id);put(b,{...it,packed:true});save();closeSheet();render();toast('Packed away. Find it under Tips.','Undo',()=>DO.unpack(d))},
   'pack-all'(){const b=baby(),ids=hung(b).filter(i=>fitWindow(b,i)[1]<nowYM()).map(i=>i.id);ids.forEach(id=>put(b,{...b.items.find(i=>i.id===id),packed:true}));save();render();toast(`${ids.length} packed away.`,'Undo',()=>{ids.forEach(id=>put(b,{...b.items.find(i=>i.id===id),packed:false}));save();render()})},
   unpack(d){const b=baby(),it=b.items.find(i=>i.id===d.id);put(b,{...it,packed:false});save();closeSheet();render()},
@@ -461,12 +514,15 @@ document.addEventListener('input',e=>{
     if(draft.pat&&draft.c2===draft.c1&&draft.l2===draft.l1){draft.c2=draft.c1===0?10:0;draft.l2=0}
     if(d.type!==undefined||d.size!==undefined)fixSize();
     if(d.text&&d.c3===undefined&&draft.c1===draft.c3)draft.c3=draft.c1===19?0:19;
-    followDraft();syncDraft();
+    followDraft();syncPreview();clearTimeout(sayTimer);sayTimer=setTimeout(()=>{if($('#pane'))syncDraft()},160);
   }
   else if(t.form?.id==='item-form'){
     if(['brand','notes','text'].includes(t.name)){draft[t.name]=t.value;if(t.name==='text')syncPreview();return}
     if(t.name==='colorOf')colorOf=t.value;else draft[t.name]=+t.value;
     if(t.name==='type')fixSize();
+    if((t.name==='type'||t.name==='pat')&&!(t.name==='pat'&&draft.pat&&draft.c2===draft.c1&&draft.l2===draft.l1)){
+      syncPreview();const g=t.closest('section').dataset.g;$$('#pane .jump button').forEach(x=>x.classList.toggle('mine',x.dataset.v===g));return;
+    }
     // a pattern in the same color as the clothes would be invisible
     if(t.name==='pat'&&draft.pat&&draft.c2===draft.c1&&draft.l2===draft.l1){draft.c2=draft.c1===0?10:0;draft.l2=0}
     syncDraft();

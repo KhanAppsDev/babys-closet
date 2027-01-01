@@ -1,6 +1,11 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "changes": [
+    {"version": "1.5.0", "notes": [
+      "Adding clothes: scroll up and down to see every kind, or tap a group on the left to jump to it. Patterns work the same way.",
+      "Swiping sideways always moves between the steps, and the next step follows your finger.",
+      "Kind, Size, Color and the other steps are now at the bottom, by your thumb."
+    ]},
     {"version": "1.4.0", "notes": [
       "74 more kinds of baby clothes, over 100 in all: dresses, jeans, puffer jackets, sleep gowns, booties, bows and more.",
       "Say “dark” before a color to make it darker, as many times as you like. “Dark blue” is now a darker Blue; Navy is still there too."
