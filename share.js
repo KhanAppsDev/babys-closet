@@ -43,7 +43,7 @@ export async function readCode(text){
           if(!okId(i[0])||!int(i[1],0,1e10)){skipped++;return[]}
           if(i.length===2)return[{id:i[0],u:i[1],del:1}];
           if(!int(i[2],0,TYPES.length-1)||!int(i[3],0,COLORS.length-1)||!int(i[4],0,COLORS.length-1)||!int(i[5],0,PATTERNS.length-1)||!int(i[6],0,SIZES.length-1)||!int(i[7],1,99)||!int(i[8],0,WEAR.length-1)){skipped++;return[]}
-          return[{id:i[0],u:i[1],type:i[2],c1:i[3],c2:i[4],pat:i[5],size:i[6],qty:i[7],wear:i[8],packed:!!i[9],brand:str(i[10],40),notes:str(i[11],200),l1:int(i[12],0,3)?i[12]:0,l2:int(i[13],0,3)?i[13]:0,text:str(i[14],40),c3:int(i[15],0,COLORS.length-1)?i[15]:EXTRAS.c3,l3:int(i[16],0,3)?i[16]:0}];
+          return[{id:i[0],u:i[1],type:i[2],c1:i[3],c2:i[4],pat:i[5],size:i[6],qty:i[7],wear:i[8],packed:!!i[9],brand:str(i[10],40),notes:str(i[11],200),l1:int(i[12],-3,3)?i[12]:0,l2:int(i[13],-3,3)?i[13]:0,text:str(i[14],40),c3:int(i[15],0,COLORS.length-1)?i[15]:EXTRAS.c3,l3:int(i[16],-3,3)?i[16]:0}];
         })}));
       if(babies.length)return{babies,skipped};
     }catch{}

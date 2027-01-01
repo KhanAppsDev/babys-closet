@@ -1,6 +1,10 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "changes": [
+    {"version": "1.4.0", "notes": [
+      "74 more kinds of baby clothes, over 100 in all: dresses, jeans, puffer jackets, sleep gowns, booties, bows and more.",
+      "Say “dark” before a color to make it darker, as many times as you like. “Dark blue” is now a darker Blue; Navy is still there too."
+    ]},
     {"version": "1.3.0", "notes": [
       "Write the words that are on clothes, like “Mom’s best friend” in green. Type them in the description or use the new Text tab.",
       "Swipe sideways between Kind, Size, Color, Pattern, Text and More.",

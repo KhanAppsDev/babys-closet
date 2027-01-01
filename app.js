@@ -1,4 +1,4 @@
-import{TYPES,TYPE_ORDER,GROUPS,COLORS,COLOR_ORDER,SHADES,shade,EXTRAS,PATTERNS,PAT_GROUPS,SIZES,SIZE_ORDER,SHOE_ORDER,WEAR,STATES,STATE,WX,MON,weather,season,nowYM,ymLong,ymShort,range,ageText,fitWindow,suits,status,itemName,fitSentence,gaps,sizeForAge}from'./data.js';
+import{TYPES,TYPE_ORDER,GROUPS,COLORS,COLOR_ORDER,SHADES,shade,EXTRAS,SHOES,HATS,PATTERNS,PAT_GROUPS,SIZES,SIZE_ORDER,SHOE_ORDER,WEAR,STATES,STATE,WX,MON,weather,season,nowYM,ymLong,ymShort,range,ageText,fitWindow,suits,status,itemName,fitSentence,gaps,sizeForAge}from'./data.js';
 import{garment}from'./garments.js';
 import{makeCode,readCode,merge}from'./share.js';
 import{describe}from'./describe.js';
@@ -92,7 +92,7 @@ function homeView(){
     ${db.babies.length?'':`<button type="button" class="link" data-do="receive">Get a closet from my partner</button>`}</div>
   <section class="card promise"><h2>Nothing leaves your phone</h2>
     <p>No account, no tracking, and no database. Your baby’s initials, birth month, and clothes are saved on this phone only, and we never see them.</p>
-    <p>Once it’s on your phone, the app goes online only when you tap “Check for updates”. A closet is shared only when you show or send its code. The camera is used only to scan one.</p></section>
+    <p><b>It works in airplane mode.</b> Once it’s on your phone, the app goes online only when you tap “Check for updates”. A closet is shared only when you show or send its code. The camera is used only to scan one.</p></section>
   ${installed()?'':`<section class="card"><h2>Put it on your home screen</h2>
     <p>Then it opens like any other app, even with no signal.</p>
     ${installPrompt?'<button type="button" class="btn main" data-do="install"><b>Install Baby’s Closet</b></button>':''}
@@ -202,11 +202,11 @@ function bindCloset(b){bindRails($('#closet-body'),id=>{lastPick=id;$('#picked')
 /* ---------- outfits ---------- */
 let mixPick={};
 // The main piece is always there. Everything else is added only if wanted.
-const ADDONS=[['hat','Hat',i=>['sunhat','beanie'].includes(TYPES[i.type].id)],['layer','Outerwear',i=>TYPES[i.type].group==='layer'],['bottom','Bottoms',i=>TYPES[i.type].group==='bottom'],['feet','Socks and shoes',i=>TYPES[i.type].group==='feet']];
+const ADDONS=[['hat','Hat',i=>HATS.includes(TYPES[i.type].id)],['layer','Outerwear',i=>TYPES[i.type].group==='layer'],['bottom','Bottoms',i=>TYPES[i.type].group==='bottom'],['feet','Socks and shoes',i=>TYPES[i.type].group==='feet']];
 const worn=()=>prefs().outfit??=[];
 function mixBody(b){
   const ok=hung(b).filter(i=>status(b,i,ui.ym)==='now'),row=([id,l,f])=>worn().includes(id)?[[l,ok.filter(f)]]:[];
-  const order=GROUPS.map(g=>g[0]),main=ok.filter(i=>['one','top'].includes(TYPES[i.type].group)).sort((x,y)=>order.indexOf(TYPES[x.type].group)-order.indexOf(TYPES[y.type].group)||TYPE_ORDER.indexOf(x.type)-TYPE_ORDER.indexOf(y.type));
+  const order=GROUPS.map(g=>g[0]),main=ok.filter(i=>['one','top','dress'].includes(TYPES[i.type].group)).sort((x,y)=>order.indexOf(TYPES[x.type].group)-order.indexOf(TYPES[y.type].group)||TYPE_ORDER.indexOf(x.type)-TYPE_ORDER.indexOf(y.type));
   const rows=[...row(ADDONS[0]),...row(ADDONS[1]),['Clothes',main],...row(ADDONS[2]),...row(ADDONS[3])];
   return`<div class="mixer">${rows.map(([l,x])=>x.length?rail(x,'mix',l):`<p class="none">${l==='Clothes'?`Nothing fits ${esc(who(b))} and suits the weather`:`No ${l.toLowerCase()} to wear`} in ${ymLong(ui.ym)}.</p>`).join('')}</div>`;
 }
@@ -283,7 +283,7 @@ function addItem(type,size){
   const b=baby();type??=0;
   draft={type,c1:LOOK[b.g||0].first,l1:0,c2:0,l2:0,pat:0,text:'',c3:19,l3:0,size:size??sizeForAge(ui.ym-b.born,b.nudge),qty:1,wear:0,packed:false,brand:'',notes:''};fixSize();draftNew=true;itemSheet();
 }
-const isFoot=()=>['shoes','sandals','boots'].includes(TYPES[draft.type].id);
+const isFoot=()=>SHOES.includes(TYPES[draft.type].id);
 function fixSize(){ // shoe sizes only make sense on shoes, so switch to the matching size
   const s=SIZES[draft.size];
   if(isFoot()&&!s.shoe)draft.size=SHOE_ORDER.find(i=>SIZES[i].hi>s.lo)??SHOE_ORDER.at(-1);
@@ -303,9 +303,9 @@ function itemSheet(){
   syncDraft();
 }
 const subTabs=(what,groups,on)=>`<div class="subs" role="group">${groups.map(([g,l])=>`<button type="button" data-do="${what}" data-v="${g}" aria-pressed="${g===on}">${l}</button>`).join('')}</div>`;
-const paint=k=>radios('c'+k,COLOR_ORDER.map(i=>[i,`<i>${COLORS[i].name}</i>`,`style="--c:${shade(i,draft['l'+k])}"`]),draft['c'+k],'swatches')+radios('l'+k,SHADES.map((n,i)=>[i,n]),draft['l'+k],'seg');
+const paint=k=>radios('c'+k,COLOR_ORDER.map(i=>[i,`<i>${COLORS[i].name}</i>`,`style="--c:${shade(i,draft['l'+k])}"`]),draft['c'+k],'swatches')+radios('l'+k,SHADES.map(([v,n])=>[v,`<i>${n}</i>`,`style="--c:${shade(draft['c'+k],v)}"`]),draft['l'+k],'swatches shades');
 const PANE={
-  kind:()=>subTabs('kind-group',GROUPS.map(([g,l])=>[g,{one:'One-piece',layer:'Outer',feet:'Feet',extra:'Extras'}[g]||l]),kindGroup)+radios('type',TYPE_ORDER.filter(t=>TYPES[t].group===kindGroup).map(t=>[t,garment({...draft,type:t})+TYPES[t].name]),draft.type,'tiles'),
+  kind:()=>subTabs('kind-group',GROUPS.map(([g,l])=>[g,{one:'One-piece',layer:'Outer',feet:'Feet',extra:'Extras'}[g]||l]),kindGroup)+radios('type',TYPE_ORDER.filter(t=>TYPES[t].group===kindGroup).map(t=>[t,garment({...draft,type:t})+TYPES[t].name]),draft.type,'tiles five'),
   size:()=>radios('size',sizeOpts(),draft.size)+`<fieldset class="qty"><legend>How many?</legend><button type="button" class="icon-btn" data-do="qty" data-d="-1" aria-label="One fewer">−</button><output id="qty">${draft.qty}</output><button type="button" class="icon-btn" data-do="qty" data-d="1" aria-label="One more">+</button></fieldset>`,
   color:()=>radios('colorOf',[['1','Clothes'],['2','Pattern and trim']],colorOf,'seg')+paint(colorOf),
   text:()=>`<input name="text" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Words on the clothes" placeholder="Words on it: Mom’s best friend" value="${esc(draft.text)}">`+paint(3),

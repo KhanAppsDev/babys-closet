@@ -13,7 +13,7 @@ export const TYPES = [
   ['romper','Romper','one','HW','body'],
   ['jumper','Jumper','one','HWC','body'],
   ['overalls','Overalls','one','WCK','bottom'],
-  ['dress','Dress','one','HW','body'],
+  ['dress','Dress','dress','HW','body'],
   ['pants','Pants','bottom','WCK','bottom'],
   ['leggings','Leggings','bottom','WCK','bottom'],
   ['shorts','Shorts','bottom','HW','bottom'],
@@ -30,12 +30,90 @@ export const TYPES = [
   ['mittens','Mittens','extra','CK',''],
   ['bib','Bib','extra','HWCK',''],
   ['onesielong','Long-sleeve onesie','one','WCK','body'],
+  ['tankonesie','Tank onesie','one','HW','body'],
+  ['wraponesie','Wrap onesie','one','HWCK','body'],
+  ['collaronesie','Collared onesie','one','HWC','body'],
+  ['bubble','Bubble romper','one','HW','body'],
+  ['coverall','Coverall','one','WCK','body'],
+  ['knitromper','Knit romper','one','CK','body'],
+  ['shortalls','Shortalls','one','HW','bottom'],
+  ['tutuonesie','Tutu onesie','dress','HWC','body'],
+  ['rashguard','Long-sleeve swimsuit','one','H',''],
+  ['suit','Dressy suit','one','HWCK',''],
+  ['bearsuit','Bear suit','layer','CK','layer'],
+  ['longdress','Long-sleeve dress','dress','WCK','body'],
+  ['pinafore','Pinafore','dress','HWC','body'],
+  ['ruffledress','Ruffle dress','dress','HW','body'],
+  ['sundress','Sundress','dress','HW','body'],
+  ['partydress','Party dress','dress','HWC','body'],
+  ['sweaterdress','Sweater dress','dress','CK','body'],
+  ['tank','Tank top','top','HW','body'],
+  ['polo','Polo shirt','top','HW','body'],
+  ['buttonup','Button-up shirt','top','HWC','body'],
+  ['cardigan','Cardigan','top','WCK','layer'],
+  ['sweatshirt','Sweatshirt','top','WCK','layer'],
+  ['turtleneck','Turtleneck','top','CK','body'],
+  ['wraptop','Wrap top','top','WCK','body'],
+  ['ruffletop','Ruffle top','top','HW','body'],
+  ['raglan','Baseball tee','top','HWC','body'],
+  ['henley','Henley','top','WCK','body'],
+  ['sweatervest','Sweater vest','top','WCK','layer'],
+  ['jersey','Jersey','top','HW','body'],
+  ['jeans','Jeans','bottom','WCK','bottom'],
+  ['joggers','Joggers','bottom','WCK','bottom'],
+  ['bloomers','Bloomers','bottom','HW','bottom'],
+  ['diapercover','Diaper cover','bottom','HW','bottom'],
+  ['tights','Tights','bottom','CK',''],
+  ['swimtrunks','Swim trunks','bottom','H',''],
+  ['tutu','Tutu','bottom','HW','bottom'],
+  ['cargo','Cargo pants','bottom','WCK','bottom'],
+  ['footedpants','Footed pants','bottom','WCK','bottom'],
+  ['flares','Flared leggings','bottom','WCK','bottom'],
+  ['swimdiaper','Swim diaper','bottom','H',''],
+  ['puffer','Puffer jacket','layer','CK','layer'],
+  ['raincoat','Raincoat','layer','WC','layer'],
+  ['denimjacket','Denim jacket','layer','WC','layer'],
+  ['coat','Coat','layer','CK','layer'],
+  ['puffervest','Puffer vest','layer','CK','layer'],
+  ['poncho','Poncho','layer','WC','layer'],
+  ['bunting','Bunting','layer','K','snow'],
+  ['twopiecepj','Two-piece pajamas','sleep','HWCK','sleep'],
+  ['shortpj','Short pajamas','sleep','HW','sleep'],
+  ['footlesspj','Footless pajamas','sleep','HWCK','sleep'],
+  ['gown','Sleep gown','sleep','HWCK','sleep'],
+  ['swaddle','Swaddle','sleep','HWCK',''],
+  ['robe','Bathrobe','sleep','HWCK',''],
+  ['blanket','Blanket','sleep','HWCK',''],
+  ['booties','Booties','feet','HWCK',''],
+  ['maryjanes','Mary Janes','feet','HWC',''],
+  ['hightops','High-tops','feet','HWCK',''],
+  ['slippers','Slippers','feet','HWCK',''],
+  ['kneesocks','Knee socks','feet','WCK','socks'],
+  ['anklesocks','Ankle socks','feet','HWCK','socks'],
+  ['legwarmers','Leg warmers','feet','CK',''],
+  ['rainboots','Rain boots','feet','WC',''],
+  ['moccasins','Moccasins','feet','HWC',''],
+  ['cap','Baseball cap','extra','HW','sunhat'],
+  ['buckethat','Bucket hat','extra','HW','sunhat'],
+  ['bonnet','Bonnet','extra','HWC','sunhat'],
+  ['knothat','Knot hat','extra','HWCK','warmhat'],
+  ['earflap','Earflap hat','extra','CK','warmhat'],
+  ['headband','Bow headband','extra','HWCK',''],
+  ['hairbow','Hair bow','extra','HWCK',''],
+  ['bandana','Bandana bib','extra','HWCK',''],
+  ['scarf','Scarf','extra','CK',''],
+  ['bowtie','Bow tie','extra','HWCK',''],
+  ['sunglasses','Sunglasses','extra','HW',''],
 ].map(([id,name,group,wx,need],i)=>({i,id,name,group,wx,need}));
 // The order they are shown in, which can change freely
-export const TYPE_ORDER=[0,26,...TYPES.map(t=>t.i).filter(i=>i&&i!==26)];
+const FIRST=['onesie','onesielong','tankonesie','wraponesie','collaronesie','romper','bubble','coverall','jumper','knitromper','overalls','shortalls','suit','swimsuit','rashguard','tshirt','longsleeve','tank','polo','buttonup','pants','jeans','leggings','joggers','shorts','jacket','puffer','coat','pajamas','footlesspj','twopiecepj','shortpj','gown','socks','anklesocks','kneesocks','shoes','hightops'];
+export const TYPE_ORDER=[...FIRST.map(k=>TYPES.findIndex(t=>t.id===k)),...TYPES.filter(t=>!FIRST.includes(t.id)).map(t=>t.i)];
+// Kinds that come in shoe sizes, and kinds worn on the head
+export const SHOES=['shoes','sandals','boots','maryjanes','hightops','slippers','rainboots','moccasins','booties'];
+export const HATS=['sunhat','beanie','cap','buckethat','bonnet','knothat','earflap','headband','hairbow'];
 export const TYPE = Object.fromEntries(TYPES.map(t=>[t.id,t]));
 
-export const GROUPS = [['one','One-pieces'],['top','Tops'],['bottom','Bottoms'],['layer','Outerwear'],['sleep','Sleep'],['feet','Socks & shoes'],['extra','Hats & extras']];
+export const GROUPS = [['one','One-pieces'],['top','Tops'],['bottom','Bottoms'],['dress','Dresses'],['layer','Outerwear'],['sleep','Sleep'],['feet','Socks & shoes'],['extra','Hats & extras']];
 
 export const COLORS = [
   ['White','#fdfcf7'],['Cream','#f2e3c0'],['Yellow','#f3c94b'],['Orange','#e98a3c'],['Red','#cf4440'],
@@ -50,11 +128,11 @@ export const PATTERNS=[pat('plain','plain','solid'),pat('horizontal stripes','ho
   pat('leaves','leaves','leaf','leafy'),pat('clouds','cloud'),pat('rainbows','rainbow'),...MOTIFS];
 for(const p of PATTERNS)if(['dinosaurs','long-neck dinosaurs','teddy bears','foxes','elephants','lions','giraffes','owls','penguins','monkeys','unicorns','frogs'].includes(p.name))p.group='wild';
 export const PAT_GROUPS=[['basic','Shapes'],['go','Vehicles'],['wild','Animals'],['animals','More animals'],['more','Other']];
-// "light" mixes in white, and more each time it is repeated
-export const SHADES=['Normal','Light','Light light','Lightest'];
+// "light" mixes in white and "dark" mixes in black, more each time it is repeated. Dark is stored as a minus.
+export const SHADES=[[-3,'Darkest'],[-2,'Dark dark'],[-1,'Dark'],[0,'Normal'],[1,'Light'],[2,'Light light'],[3,'Lightest']];
 export function shade(i,l=0){
-  const k=[0,.42,.66,.82][l]||0,n=parseInt(COLORS[i].hex.slice(1),16);
-  return'#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(255-v)*k).toString(16).padStart(2,'0')).join('');
+  const k=(l<0?[0,.3,.5,.66][-l]:[0,.42,.66,.82][l])||0,to=l<0?12:255,n=parseInt(COLORS[i].hex.slice(1),16);
+  return'#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(to-v)*k).toString(16).padStart(2,'0')).join('');
 }
 export const COLOR_ORDER=[0,1,2,3,4,5,6,7,20,8,9,10,11,12,13,14,15,16,17,18,19];
 
@@ -116,7 +194,7 @@ export function status(baby,item,ym){
 // Fills in anything an item saved by an older version doesn't have yet
 export const EXTRAS={l1:0,l2:0,text:'',c3:19,l3:0};
 export function itemName(it){
-  const light=n=>'light '.repeat(n||0),n=(light(it.l1)+COLORS[it.c1].name+' '+TYPES[it.type].name+(it.pat?' with '+light(it.l2)+COLORS[it.c2].name+' '+PATTERNS[it.pat].name:'')).toLowerCase();
+  const light=n=>n<0?'dark '.repeat(-n):'light '.repeat(n||0),n=(light(it.l1)+COLORS[it.c1].name+' '+TYPES[it.type].name+(it.pat?' with '+light(it.l2)+COLORS[it.c2].name+' '+PATTERNS[it.pat].name:'')).toLowerCase();
   return n[0].toUpperCase()+n.slice(1)+(it.text?` that says “${it.text}”`:'');
 }
 export function fitSentence(baby,it){
