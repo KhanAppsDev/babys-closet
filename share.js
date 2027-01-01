@@ -60,8 +60,10 @@ const newer=(a,b)=>b.u!==a.u?b.u>a.u:JSON.stringify(Object.entries(b).sort())>JS
 // Returns the merged list without touching the originals, plus what would change for each baby
 export function merge(mine,theirs){
   const out=structuredClone(mine),report=[];
+  // Matching by initials and birth month is only for a baby set up separately on both phones, never for twins
+  const free=new Set(out.filter(b=>!theirs.some(t=>t.id===b.id)));
   for(const t of theirs){
-    let m=out.find(b=>b.id===t.id)||out.find(b=>same(b,t));
+    let m=out.find(b=>b.id===t.id)||out.find(b=>free.has(b)&&same(b,t));free.delete(m);
     const r={name:t.name,isNew:!m,added:0,changed:0,removed:0,info:false};
     if(!m){m=structuredClone(t);out.push(m);r.added=t.items.filter(i=>!i.del).length;report.push(r);continue}
     const a={name:m.name,born:m.born,state:m.state,nudge:m.nudge,u:m.u},b={name:t.name,born:t.born,state:t.state,nudge:t.nudge,u:t.u};

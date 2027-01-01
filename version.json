@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "files": ["index.html", "style.css", "app.js", "data.js", "garments.js", "share.js", "motifs.js", "describe.js", "qr.js", "qrcode.js", "jsqr.js", "manifest.webmanifest",
             "andika-400.woff2", "andika-700.woff2", "delius-swash.woff2",
             "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"]

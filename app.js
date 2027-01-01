@@ -78,7 +78,7 @@ function homeView(){
     <button type="button" class="btn ${db.babies.length?'':'main'}" data-do="setup"><b>${db.babies.length?'Add another baby':'Start a closet'}</b></button>
     ${db.babies.length?'':`<button type="button" class="link" data-do="receive">Get a closet from my partner</button>`}</div>
   <section class="card promise"><h2>Nothing leaves your phone</h2>
-    <p>No account, no tracking, and no database. Your baby’s name, birth month, and clothes are saved on this phone only, and we never see them.</p>
+    <p>No account, no tracking, and no database. Your baby’s initials, birth month, and clothes are saved on this phone only, and we never see them.</p>
     <p>The app goes online for one thing: checking if there’s a newer version of itself. A closet is shared only when you show or send its code. The camera is used only to scan one.</p></section>
   ${installed()?'':`<section class="card"><h2>Put it on your home screen</h2>
     <p>Then it opens like any other app, even with no signal.</p>
@@ -95,7 +95,7 @@ function babyForm(b){
   const y=Math.floor(nowYM()/12),born=b?.born??nowYM(),by=Math.floor(born/12),years=[];
   for(let k=Math.min(y-5,by);k<=Math.max(y+1,by);k++)years.push([k,k]);
   return`<form id="baby-form" data-id="${b?.id||''}">
-  <label class="field"><span>Baby’s name</span><input name="name" maxlength="30" autocomplete="off" required value="${esc(b?.name||'')}"></label>
+  <label class="field"><span>Baby’s initials</span><input name="name" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" required value="${esc(b?.name||'')}"><small>You can type a name instead if you want.</small></label>
   <div class="field"><span>Birth month</span><div class="wheels"><i class="band"></i>${wheel('m','Birth month',MON.map((n,i)=>[i,n]),born%12)}${wheel('y','Birth year',years,by)}</div><small>Still expecting? Pick the due month.</small></div>
   <label class="field"><span>State</span><select name="state" required><option value="">Choose a state</option>${STATES.map(s=>`<option value="${s.code}" ${b?.state===s.code?'selected':''}>${s.name}</option>`).join('')}</select><small>Tells the app how warm or cold each month will be.</small></label>
   ${b?`<div class="field"><span>Size for age</span>${radios('nudge',[[0,'Small'],[1,'Average'],[2,'Big']],b.nudge,'seg')}<small>Small keeps clothes fitting longer. Big moves up sooner.</small></div>`:''}
@@ -236,7 +236,7 @@ function shareView(b){
  <button type="button" class="btn main" data-do="show-qr" disabled id="show-qr"><b>Show QR code</b><small>When you’re together</small></button>
     <button type="button" class="btn" data-do="send" disabled id="send"><b>${navigator.share?'Send as a message':'Copy the code'}</b><small>When you’re apart</small></button>
     <details><summary>See the code</summary><output class="code" id="code" aria-label="Closet code">Making the code…</output></details>
-    <p class="note">Anyone with the code can read the name, birth month, state, and clothes in it.</p></section>
+    <p class="note">Anyone with the code can read the initials or name, birth month, state, and clothes in it.</p></section>
   <section class="card"><h3>Receive</h3>${receiveForm()}</section>`;
 }
 const receiveForm=()=>`<button type="button" class="btn main" data-do="scan"><b>Scan their QR code</b></button>
@@ -412,7 +412,7 @@ document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='baby-form'){
     const val=n=>+$(`[data-wheel=${n}]`,f).dataset.val,born=val('y')*12+val('m'),name=f.elements.name.value.trim(),err=$('.err',f);
-    if(!name){err.textContent='Add a name to continue.';return}
+    if(!name){err.textContent='Add initials to continue.';return}
     if(born>nowYM()+10){err.textContent='That due month is too far away. Pick one within 10 months.';return}
     let b=db.babies.find(x=>x.id===f.dataset.id);
     const isNew=!b;
