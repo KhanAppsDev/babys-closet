@@ -1,0 +1,14 @@
+Baby's Closet includes:
+
+- Pattern icons (motifs.js): Fluent Emoji, Copyright (c) Microsoft Corporation, MIT License
+  https://github.com/microsoft/fluentui-emoji
+- QR drawing (qrcode.js): qrcode-generator, Copyright (c) 2009 Kazuhiko Arase, MIT License
+  https://github.com/kazuhikoarase/qrcode-generator
+- QR reading (jsqr.js): jsQR, Apache License 2.0
+  https://github.com/cozmo/jsQR
+- Fonts: Andika (SIL International) and Delius Swash Caps (Natalia Raices), SIL Open Font License 1.1
+  https://openfontlicense.org
+
+MIT License text: https://opensource.org/license/mit
+Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0
+"QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

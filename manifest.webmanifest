@@ -1,0 +1,17 @@
+{
+  "name": "Baby's Closet",
+  "short_name": "Baby's Closet",
+  "description": "See what fits your baby, and when. Works offline and keeps everything on your phone.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#cfe0da",
+  "theme_color": "#cfe0da",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
