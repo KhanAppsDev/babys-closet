@@ -11,7 +11,7 @@ Everything is saved on the phone. There is no server, account, or database.
 3. If you added a file, list it in `version.json`.
 4. Commit to `main`.
 
-Phones check `version.json` when the app opens, download the new version in the background, and switch to it the next time the app is opened. Saved closets are kept.
+Phones check `version.json` each time the app comes on screen and download the new version in the background. A bar then offers a Refresh button; otherwise the app switches the next time it starts. Saved closets are kept.
 
 Share codes store clothes types, colors, patterns, and sizes by position. Only add to the end of those lists in `data.js` and `motifs.js`; never reorder or remove.
 

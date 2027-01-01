@@ -32,7 +32,9 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(update()
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', e => {
   if (e.data !== 'check') return;
-  e.waitUntil(update().then(fresh => e.source && e.source.postMessage({ fresh }), () => e.source && e.source.postMessage({ fresh: false })));
+  // Replies with the version now stored on the phone; the page offers a refresh if its own is different
+  e.waitUntil(update().then(fresh => ({ ok: true, fresh }), () => ({ ok: false, fresh: false }))
+    .then(async r => e.source && e.source.postMessage({ ...r, version: await active() })));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);

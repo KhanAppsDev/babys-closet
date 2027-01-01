@@ -86,7 +86,7 @@ function homeView(){
     <details ${isAndroid?'':'open'}><summary>iPhone and iPad</summary>${steps(['Open this page in <b>Safari</b>.','Tap the <b>Share</b> button, the square with an arrow pointing up. If you don’t see it, tap <b>•••</b> first.','Scroll down and tap <b>Add to Home Screen</b>.','Leave <b>Open as Web App</b> on if you see it, then tap <b>Add</b>.'])}
     <p class="note"><b>Do this before you add clothes.</b> An iPhone keeps the home screen app’s closet separate from Safari’s.</p></details>
     <details ${isAndroid?'open':''}><summary>Android</summary>${steps(['Open this page in <b>Chrome</b>.','Tap the <b>⋮</b> menu in the top corner.','Tap <b>Add to Home screen</b>.','Tap <b>Install</b>.'])}</details></section>`}
-  <p class="ver">Version ${VERSION}</p></main>`;
+  <p class="ver"><span>Version ${VERSION}</span> <button type="button" class="link" data-do="check-update">Check for updates</button></p></main>`;
 }
 
 /* ---------- baby form ---------- */
@@ -451,13 +451,24 @@ render();
 
 /* ---------- offline copy and quiet updates ---------- */
 if('serviceWorker'in navigator){
-  let ready=false,last=0;
-  const check=async()=>{if(Date.now()-last<36e5||!navigator.onLine)return;last=Date.now();(await navigator.serviceWorker.ready).active?.postMessage('check')};
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.fresh)ready=true});
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(check,()=>{});
-  // A new version waits until the app is put away, so it never interrupts anyone.
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){if(ready&&!sheet.open&&!$('#paste')?.value&&!$('#baby-form'))location.reload()}
-    else check();
+  let last=0,asked=false;
+  const check=async force=>{
+    if(!force&&Date.now()-last<3e4)return;last=Date.now();
+    (await navigator.serviceWorker.ready).active?.postMessage('check');
+  };
+  DO['check-update']=()=>{
+    if(!navigator.onLine)return toast('You’re offline. Try again when you have a connection.');
+    asked=true;toast('Checking for a new version…');check(true);
+  };
+  DO.refresh=()=>location.reload();
+  navigator.serviceWorker.addEventListener('message',e=>{
+    const{ok,fresh,version}=e.data||{},ready=fresh||(version&&version!==VERSION);
+    $('#update').hidden=!ready;
+    if(asked){asked=false;ready?$('#toast').className='':toast(ok?'You have the latest version.':'Couldn’t check right now. Try again in a few minutes.')}
   });
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(()=>check(),()=>{});
+  // Phones often resume the app instead of restarting it, so look again each time it comes back on screen
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)check()});
+  addEventListener('pageshow',e=>{if(e.persisted)check()});
+  addEventListener('online',()=>check());
 }

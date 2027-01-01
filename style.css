@@ -36,6 +36,8 @@ main{max-width:520px;margin:0 auto;padding:0 var(--s4)}
 .note{font-size:var(--t1);color:var(--ink-2)}.err{color:var(--berry-2);font-weight:700}.err:empty{display:none}
 .page{font-size:var(--t4);padding:var(--s2) 0 var(--s1)}
 
+#update{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:var(--s3);padding:calc(var(--s1) + env(safe-area-inset-top)) var(--s4) var(--s1);background:var(--wx-W);border-bottom:2.5px solid var(--ink)}#update button{min-height:44px;padding:0 var(--s4);background:var(--berry);color:var(--paper);font-weight:700;border:2px solid var(--ink);border-radius:var(--wob)}
+
 /* wardrobe */
 .wardrobe{position:relative;margin-top:14px;border:2.5px solid var(--ink);border-radius:var(--r1) var(--r1) 3px 3px;background:var(--paint);padding:10px 10px 14px}
 .crown{position:absolute;left:-9px;right:-9px;top:-13px;height:15px;background:var(--paint-3);border:2.5px solid var(--ink);border-radius:8px 8px 2px 2px}
