@@ -1,6 +1,11 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "changes": [
+    {"version": "1.6.0", "notes": [
+      "Add a whole set at once: type “white onesie with gray bears, gray pants, 2 bibs, socks” or pick the pieces from pictures.",
+      "Sets show as one outfit, under Outfits and on a single hanger in the closet.",
+      "Clothes already in the closet can be put into a set."
+    ]},
     {"version": "1.5.0", "notes": [
       "Adding clothes: scroll up and down to see every kind, or tap a group on the left to jump to it. Patterns work the same way.",
       "Swiping sideways always moves between the steps, and the next step follows your finger.",

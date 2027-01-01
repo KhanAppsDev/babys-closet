@@ -1,7 +1,7 @@
 import{TYPES,TYPE_ORDER,GROUPS,COLORS,COLOR_ORDER,SHADES,shade,EXTRAS,SHOES,HATS,PATTERNS,PAT_GROUPS,SIZES,SIZE_ORDER,SHOE_ORDER,WEAR,STATES,STATE,WX,MON,weather,season,nowYM,ymLong,ymShort,range,ageText,fitWindow,suits,status,itemName,fitSentence,gaps,sizeForAge}from'./data.js';
 import{garment}from'./garments.js';
 import{makeCode,readCode,merge}from'./share.js';
-import{describe}from'./describe.js';
+import{describe,describeMany}from'./describe.js';
 import{play,scan,collector,canShow}from'./qr.js';
 
 const KEY='babys-closet:v1',VERSION=document.querySelector('meta[name=version]').content;
@@ -154,7 +154,7 @@ const tagFor=(b,it)=>{const[a,z]=fitWindow(b,it),s=status(b,it,ui.ym);
   return it.packed?'Packed away':s==='soon'?`Fits from ${ymShort(a)}`:s==='outgrown'?`Outgrown ${ymShort(z+1)}`:s==='weather'?`Not for ${WX[weather(b.state,ui.ym)]} days`:''};
 function rail(items,cls='',label='Clothes'){
   return`<div class="rail-box ${cls}"><button type="button" class="nudge" data-do="flip" data-d="-1" aria-label="Previous">${icon('left')}</button>
-    <ul class="rail" tabindex="0" aria-label="${label}">${items.map(it=>`<li data-id="${it.id}"><div class="hang">${garment(it,{hang:cls!=='mix',label:esc(itemName(it))})}</div></li>`).join('')}</ul>
+    <ul class="rail" tabindex="0" aria-label="${label}">${items.map(it=>`<li data-id="${it.id}"><div class="hang">${it.list?setHanger(it.list):garment(it,{hang:cls!=='mix',label:esc(itemName(it))})}</div></li>`).join('')}</ul>
     <button type="button" class="nudge r" data-do="flip" data-d="1" aria-label="Next">${icon('right')}</button></div>`;
 }
 const centered=r=>{const mid=r.scrollLeft+r.clientWidth/2;let best=null,d=1e9;for(const li of r.children){const x=Math.abs(li.offsetLeft+li.offsetWidth/2-mid);if(x<d){d=x;best=li}}return best};
@@ -179,23 +179,26 @@ function closetBody(b){
   items.forEach(i=>n[status(b,i,ui.ym)]++);
   const vis=items.filter(i=>ui.show==='all'||status(b,i,ui.ym)===ui.show);
   const groups=GROUPS.filter(([g])=>vis.some(i=>TYPES[i.type].group===g));
-  if(ui.group!=='all'&&!groups.some(([g])=>g===ui.group))ui.group='all';
+  const sets=setsOf(vis).map(x=>({...x,id:'set:'+x.id}));
+  if(ui.group==='sets'?!sets.length:ui.group!=='all'&&!groups.some(([g])=>g===ui.group))ui.group='all';
   const order=GROUPS.map(g=>g[0]),list=vis.filter(i=>ui.group==='all'||TYPES[i.type].group===ui.group)
     .sort((x,y)=>order.indexOf(TYPES[x.type].group)-order.indexOf(TYPES[y.type].group)||TYPE_ORDER.indexOf(x.type)-TYPE_ORDER.indexOf(y.type)||SIZES[x.size].lo-SIZES[y.size].lo||(x.id<y.id?-1:1));
   const label=SHOW.find(s=>s[0]===ui.show)[1].toLowerCase();
   return`<div class="chips scroll" role="group" aria-label="Which clothes to show">${SHOW.map(([v,l])=>`<button type="button" data-do="show" data-v="${v}" aria-pressed="${ui.show===v}">${l}<b>${n[v]}</b></button>`).join('')}</div>
   <div class="wardrobe"><div class="crown"></div><div class="inside">
-    ${groups.length>1?`<div class="labels scroll" role="group" aria-label="Kind of clothes"><button type="button" data-do="group" data-v="all" aria-pressed="${ui.group==='all'}">All</button>${groups.map(([g,l])=>`<button type="button" data-do="group" data-v="${g}" aria-pressed="${ui.group===g}">${l}</button>`).join('')}</div>`:'<div class="labels"></div>'}
+    ${groups.length>1||sets.length?`<div class="labels scroll" role="group" aria-label="Kind of clothes"><button type="button" data-do="group" data-v="all" aria-pressed="${ui.group==='all'}">All</button>${sets.length?`<button type="button" data-do="group" data-v="sets" aria-pressed="${ui.group==='sets'}">Sets</button>`:''}${groups.map(([g,l])=>`<button type="button" data-do="group" data-v="${g}" aria-pressed="${ui.group===g}">${l}</button>`).join('')}</div>`:'<div class="labels"></div>'}
     <div class="rod"></div>
-    ${list.length?rail(list):`<div class="empty">${items.length?`<p>Nothing under “${label}” for ${ymLong(ui.ym)}.</p>${ui.show==='all'?'':'<button type="button" class="link" data-do="show" data-v="all">Show everything</button>'}`:'<p>The closet is empty.</p><button type="button" class="link" data-do="add">Add the first piece</button>'}</div>`}
+    ${ui.group==='sets'?rail(sets):list.length?rail(list):`<div class="empty">${items.length?`<p>Nothing under “${label}” for ${ymLong(ui.ym)}.</p>${ui.show==='all'?'':'<button type="button" class="link" data-do="show" data-v="all">Show everything</button>'}`:'<p>The closet is empty.</p><button type="button" class="link" data-do="add">Add the first piece</button>'}</div>`}
   </div></div><div id="picked" aria-live="polite"></div>`;
 }
 function pickedCard(b,id){
+  if(id.startsWith('set:')){const x=setsOf(hung(b)).find(x=>'set:'+x.id===id);if(!x)return'';
+    return`<button type="button" class="card picked" data-do="open-set" data-id="${x.id}"><span><b>${esc(setTitle(x))}</b><span>${plural(many(x.list),'piece')}, ${setSizes(x.list)}</span><span><b>${setNote(b,x.list)}</b></span></span>${icon('edit')}</button><button type="button" class="link" data-do="show-set" data-id="${x.id}">See everything in it</button>`}
   const it=b.items.find(i=>i.id===id);if(!it)return'';
   const tag=tagFor(b,it),[a,z]=fitWindow(b,it);
   return`<button type="button" class="card picked" data-do="edit-item" data-id="${it.id}"><span><b>${esc(itemName(it))}</b>
     <span>${SIZES[it.size].name}${it.qty>1?', '+it.qty+' of them':''}${it.brand?', '+esc(it.brand):''}</span>
-    <span>Fits ${range(a,z)}${tag?` <em>${tag}</em>`:''}</span>${it.notes?`<span class="notes">${esc(it.notes)}</span>`:''}</span>${icon('edit')}</button>`;
+    <span>Fits ${range(a,z)}${tag?` <em>${tag}</em>`:''}</span>${it.notes?`<span class="notes">${esc(it.notes)}</span>`:''}</span>${icon('edit')}</button>${it.set?`<button type="button" class="link" data-do="show-set" data-id="${it.set}">Part of ${esc(it.setn||'a set')}. See the outfit</button>`:''}`;
 }
 function bindCloset(b){bindRails($('#closet-body'),id=>{lastPick=id;$('#picked').innerHTML=pickedCard(b,id)},{Clothes:lastPick})}
 
@@ -278,28 +281,39 @@ function foundCard(){
 
 /* ---------- add or edit clothes ---------- */
 let sayTimer,draft=null,draftNew=true,pane='kind',colorOf='1',spot={};
-function editItem(id){const it=baby().items.find(i=>i.id===id);if(it){draft={...it};draftNew=false;itemSheet()}}
+function editItem(id){
+  if(id.startsWith('set:'))return openSet(id.slice(4));
+  nest=null;setDraft=null;const it=baby().items.find(i=>i.id===id);if(it){draft={...it};draftNew=false;itemSheet()}}
 function addItem(type,size){
-  const b=baby();type??=0;
-  draft={type,c1:LOOK[b.g||0].first,l1:0,c2:0,l2:0,pat:0,text:'',c3:19,l3:0,size:size??sizeForAge(ui.ym-b.born,b.nudge),qty:1,wear:0,packed:false,brand:'',notes:''};fixSize();draftNew=true;itemSheet();
+  const b=baby();type??=0;nest=null;setDraft=null;
+  draft=blank(b,{type});if(size!==undefined)draft.size=size;fixSize();draftNew=true;itemSheet();
 }
-const isFoot=()=>SHOES.includes(TYPES[draft.type].id);
-function fixSize(){ // shoe sizes only make sense on shoes, so switch to the matching size
-  const s=SIZES[draft.size];
-  if(isFoot()&&!s.shoe)draft.size=SHOE_ORDER.find(i=>SIZES[i].hi>s.lo)??SHOE_ORDER.at(-1);
-  else if(!isFoot()&&s.shoe)draft.size=[2,3,4,5,6,7,8,9].find(i=>SIZES[i].hi>s.lo);
+const blank=(b,more)=>({...EXTRAS,type:0,c1:LOOK[b.g||0].first,c2:0,pat:0,size:sizeForAge(ui.ym-b.born,b.nudge),qty:1,wear:0,packed:false,brand:'',notes:'',...more});
+// Applies what describe() understood to a piece
+function applyWords(it,d){
+  Object.assign(it,d);
+  if(it.pat&&it.c2===it.c1&&it.l2===it.l1){it.c2=it.c1===0?10:0;it.l2=0}
+  if(d.type!==undefined||d.size!==undefined)fixSize(it);
+  if(d.text&&d.c3===undefined&&it.c1===it.c3)it.c3=it.c1===19?0:19;
+  return it;
+}
+const isFoot=(it=draft)=>SHOES.includes(TYPES[it.type].id);
+function fixSize(it=draft){ // shoe sizes only make sense on shoes, so switch to the matching size
+  const s=SIZES[it.size];
+  if(isFoot(it)&&!s.shoe)it.size=SHOE_ORDER.find(i=>SIZES[i].hi>s.lo)??SHOE_ORDER.at(-1);
+  else if(!isFoot(it)&&s.shoe)it.size=[2,3,4,5,6,7,8,9].find(i=>SIZES[i].hi>s.lo);
 }
 const sizeOpts=()=>(isFoot()?[...SHOE_ORDER,...SIZE_ORDER]:SIZE_ORDER).map(i=>[i,SIZES[i].name]);
 const PANES=[['kind','Kind'],['size','Size'],['color','Color'],['pattern','Pattern'],['text','Text'],['more','More']];
 const followDraft=()=>{spot={}}; // look for the chosen one again instead of where the list was left
 function itemSheet(){
   pane='kind';colorOf='1';followDraft();
-  openSheet(`<form id="item-form">${sheetHead(draftNew?'Add clothes':'Edit')}
+  openSheet(`<form id="item-form">${sheetHead(nest!==null?'Piece of the set':draftNew?'Add clothes':'Edit',nest!==null?'Back':'Cancel')}
   <div class="preview"><div id="prev"></div><p id="prev-text"></p></div>
   <input id="say" autocomplete="off" enterkeyhint="done" aria-label="Describe it" placeholder="Describe it: blue romper with red trucks">
   <div id="stage"><div id="pane" class="sheet-page"></div></div>
   <div class="panes" role="group" aria-label="Steps">${PANES.map(([v,l])=>`<button type="button" data-do="pane" data-v="${v}">${l}</button>`).join('')}</div>
-  <footer class="sheet-foot">${draftNew?'<button type="submit" value="more" class="btn"><b>Save, add more</b></button>':''}<button type="submit" value="done" class="btn main"><b>Save</b></button></footer></form>`,'full');
+  <footer class="sheet-foot">${draftNew&&nest===null?'<button type="submit" value="more" class="btn"><b>Save, add more</b></button>':''}<button type="submit" value="done" class="btn main"><b>${nest!==null?'Done':'Save'}</b></button></footer></form>`,'full');
   syncDraft();
 }
 // Every group in one list that scrolls up and down, with the group names in a column on the left to jump by
@@ -319,7 +333,7 @@ const PANE={
     return page(`<fieldset><legend>Best for</legend>${radios('wear',WEAR.map((w,i)=>[i,w[0]]),draft.wear)}<small>Usual goes by the kind of clothes. Change it for, say, a fleece romper.</small></fieldset>
     <label class="field"><span>Brand</span><input name="brand" maxlength="40" autocomplete="off" value="${esc(draft.brand)}"></label>
     <label class="field"><span>Notes</span><textarea name="notes" maxlength="200" rows="2">${esc(draft.notes)}</textarea></label>
-    ${draftNew?'':`<div class="item-more">${others.map(o=>`<button type="button" class="btn small" data-do="give" data-id="${draft.id}" data-to="${o.id}"><b>Hand down to ${esc(who(o))}</b></button>`).join('')}
+    ${draftNew||nest!==null?'':`<div class="item-more">${others.map(o=>`<button type="button" class="btn small" data-do="give" data-id="${draft.id}" data-to="${o.id}"><b>Hand down to ${esc(who(o))}</b></button>`).join('')}
       <button type="button" class="btn small" data-do="${draft.packed?'unpack':'pack'}" data-id="${draft.id}"><b>${draft.packed?'Put back in closet':'Pack away'}</b></button><button type="button" class="link danger" data-do="remove" data-id="${draft.id}">Delete</button></div>`}`);
   },
 };
@@ -355,6 +369,85 @@ function syncDraft(){
   if(keep)$(`#pane [name=${keep}]:checked`)?.focus({preventScroll:true});
 }
 
+/* ---------- sets: pieces that came together and show as one outfit ---------- */
+const many=items=>items.reduce((n,i)=>n+i.qty,0);
+function setsOf(items){
+  const m=new Map();for(const i of items)if(i.set)m.set(i.set,[...(m.get(i.set)||[]),i]);
+  return[...m].map(([id,list])=>({id,list,name:list.reduce((a,c)=>c.u>a.u?c:a).setn}));
+}
+const setTitle=x=>x.name||'Set of '+many(x.list);
+const grp=i=>TYPES[i.type].group,isHat=i=>HATS.includes(TYPES[i.type].id);
+// Lays a set out the way it is worn: hats and extras, clothes, bottoms, socks and shoes
+function outfitPic(list,tap,dim=()=>false){
+  const rows=[[i=>isHat(i)||grp(i)==='extra','top'],[i=>['one','top','dress','layer','sleep'].includes(grp(i)),'mid'],[i=>grp(i)==='bottom','leg'],[i=>grp(i)==='feet','foot']];
+  return`<div class="flat">${rows.map(([f,c])=>{const x=list.filter(f).sort((p,q)=>isHat(q)-isHat(p));return x.length?`<div class="${c}">${x.map(i=>{const pic=garment(i,tap?{}:{label:esc(itemName(i))})+(i.qty>1?`<b class="x">×${i.qty}</b>`:''),k=dim(i)?'dim':'';return tap?`<button type="button" class="${k}" data-do="edit-item" data-id="${i.id}" aria-label="${esc(itemName(i))}">${pic}</button>`:`<span class="${k}">${pic}</span>`}).join('')}</div>`:''}).join('')}</div>`;
+}
+// A set on one hanger, for the closet rail
+function setHanger(list){
+  const first=(...g)=>g.map(k=>list.find(i=>grp(i)===k)).find(Boolean),main=first('one','dress','top','sleep','layer'),leg=first('bottom'),lead=main||leg||list[0];
+  const rest=list.filter(i=>i!==main&&i!==leg&&i!==lead).sort((p,q)=>isHat(q)-isHat(p)).slice(0,3);
+  return`<div class="combo"><div class="c-main">${garment(lead,{hang:1})}</div>${main&&leg?`<div class="c-leg">${garment(leg)}</div>`:''}<div class="c-side">${rest.map(i=>garment(i)).join('')}</div></div>`;
+}
+function setNote(b,list){
+  const st=list.map(i=>status(b,i,ui.ym)),n=st.filter(x=>x==='now').length;
+  if(n===list.length)return'Ready to wear';if(n)return`${n} of ${list.length} kinds ready to wear`;
+  if(st.every(x=>x==='outgrown'))return'Outgrown';
+  if(st.some(x=>x==='weather'))return`Not for ${WX[weather(b.state,ui.ym)]} days`;
+  return'Fits from '+ymShort(Math.min(...list.map(i=>fitWindow(b,i)[0]).filter(a=>a>ui.ym)));
+}
+const setSizes=list=>[...new Set(list.map(i=>i.size))].filter(i=>!SIZES[i].shoe).map(i=>SIZES[i].name).join(', ')||SIZES[list[0].size].name;
+function setsBody(b){
+  const all=setsOf(hung(b)).map(x=>({...x,n:x.list.filter(i=>status(b,i,ui.ym)==='now').length})),card=x=>`<section class="card set" data-set="${x.id}"><div class="set-head"><span><h3>${esc(setTitle(x))}</h3><small>${plural(many(x.list),'piece')}, ${setSizes(x.list)}. ${setNote(b,x.list)}</small></span><button type="button" class="btn small" data-do="open-set" data-id="${x.id}"><b>Edit set</b></button></div>${outfitPic(x.list,true,i=>x.n>0&&status(b,i,ui.ym)!=='now')}</section>`;
+  const add='<button type="button" class="btn" data-do="add-set"><b>+ Add a set</b></button>';
+  if(!all.length)return`<div class="card empty-card"><p>Clothes that came as a set show here together, as one outfit.</p>${add}</div>`;
+  const now=all.filter(x=>x.n),later=all.filter(x=>!x.n);
+  return`${now.map(card).join('')||`<p class="none">No sets to wear in ${ymLong(ui.ym)}.</p>`}${later.length?`<h3 class="later">Not for ${ymLong(ui.ym)}</h3>${later.map(card).join('')}`:''}${add}`;
+}
+const outfitView=b=>prefs().oview??(setsOf(hung(b)).length?'sets':'mix');
+
+let setDraft=null,nest=null; // nest: which piece of the set is open in the editor, -1 for a new one
+function openSet(id){
+  const b=baby(),list=live(b).filter(i=>i.set===id);if(!list.length)return;
+  const x=setsOf(list)[0],size=list.find(i=>!SIZES[i.size].shoe)?.size??list[0].size;
+  setDraft={id,isNew:false,name:x.name,size,brand:list.every(i=>i.brand===list[0].brand)?list[0].brand:'',list:list.map(i=>({...i})),was:JSON.stringify(list)};setDraft.brand0=setDraft.brand;setSheet();
+}
+function newSet(){const b=baby();setDraft={id:newId(),isNew:true,name:'',size:blank(b).size,brand:'',list:[],was:'[]'};setSheet()}
+function setSheet(note=''){
+  const d=setDraft,b=baby(),y=$('#set-form')?sheet.scrollTop:0,typed=$('#piece')?.value||'',inSet=new Set(d.list.map(i=>i.id)),loose=hung(b).filter(i=>!i.set&&!inSet.has(i.id)),others=db.babies.filter(o=>o!==b);
+  nest=null;
+  openSheet(`<form id="set-form">${sheetHead(d.isNew?'Add a set':'Edit set')}
+  ${d.list.length?`<div class="set-pic">${outfitPic(d.list)}</div>`:''}
+  <div class="field"><label for="piece"><b>${d.list.length?'Add more pieces':'What’s in the set?'}</b></label><div class="adder"><textarea id="piece" rows="2" autocomplete="off" placeholder="White onesie with gray bears, gray pants, 2 bibs, socks">${esc(typed)}</textarea><button type="button" class="btn small" data-do="add-pieces"><b>Add</b></button></div>
+    <p class="err" id="piece-err" role="alert">${esc(note)}</p><small>Put commas between pieces. If you leave out a color, it copies the piece before it.</small></div>
+  <div class="item-more"><button type="button" class="btn small" data-do="pick-piece"><b>Pick from pictures</b></button>${loose.length?'<button type="button" class="btn small" data-do="loose"><b>Use clothes already in the closet</b></button>':''}</div>
+  ${d.list.length?`<div class="field"><b>${plural(many(d.list),'piece')}</b><ul class="things">${d.list.map((i,k)=>`<li><button type="button" class="thing" data-do="edit-piece" data-k="${k}">${garment(i)}<span><b>${i.qty>1?i.qty+' × ':''}${esc(itemName(i))}</b><span>${SIZES[i.size].name}. Tap to change.</span></span></button><button type="button" class="icon-btn" data-do="drop-piece" data-k="${k}" aria-label="Take ${esc(itemName(i))} out of the set">×</button></li>`).join('')}</ul></div>`:''}
+  <div class="two"><label class="field"><span>Size of the set</span><select id="set-size">${SIZE_ORDER.map(i=>`<option value="${i}" ${i===d.size?'selected':''}>${SIZES[i].name}</option>`).join('')}</select></label>
+  <label class="field"><span>Brand <i>optional</i></span><input id="set-brand" maxlength="40" autocomplete="off" value="${esc(d.brand)}"></label></div>
+  <label class="field"><span>Name <i>optional</i></span><input id="set-name" maxlength="30" autocomplete="off" placeholder="Bear set" value="${esc(d.name)}"></label>
+  ${d.isNew?'':`<div class="item-more">${others.map(o=>`<button type="button" class="btn small" data-do="set-give" data-to="${o.id}"><b>Hand down to ${esc(who(o))}</b></button>`).join('')}<button type="button" class="btn small" data-do="set-pack"><b>Pack away the set</b></button><button type="button" class="btn small" data-do="set-split"><b>Split up, keep the clothes</b></button><button type="button" class="link danger" data-do="set-delete">Delete the set</button></div>`}
+  <footer class="sheet-foot"><button type="submit" class="btn main"><b>Save set</b></button></footer></form>`,'setsheet');
+  sheet.scrollTop=y;
+}
+function addPieces(){ // returns false if something typed could not be understood
+  const box=$('#piece'),d=setDraft,{good,bad,size}=describeMany(box.value);
+  if(size!==undefined)resizeSet(size);
+  for(const w of good){const last=d.list.at(-1),like=last?{c1:last.c1,l1:last.l1,c2:last.c2,l2:last.l2}:{};const it=blank(baby(),{...like,size:d.size});fixSize(it);d.list.push(applyWords(it,w));if(w.type!==undefined&&w.size===undefined){it.size=d.size;fixSize(it)}}
+  box.value=bad.join(', ');
+  setSheet(bad.length?`Not sure what “${bad[0]}” is. Try a word like onesie, pants or hat, or pick it from pictures.`:'');
+  return!bad.length;
+}
+function resizeSet(size){setDraft.size=size;for(const i of setDraft.list){i.size=size;fixSize(i)}}
+// Changes every piece of the open set in the closet, with one Undo for all of them
+function changeSet(fn,msg){
+  const b=baby(),old=live(b).filter(i=>i.set===setDraft.id).map(i=>({...i})),undo=fn(b,old);setDraft=null;save();closeSheet();render();
+  toast(msg,'Undo',()=>{undo?.();old.forEach(i=>put(b,i));save();render()});
+}
+function leaveSet(){
+  const d=setDraft,changed=JSON.stringify(d.list)!==d.was;setDraft=null;closeSheet();
+  if(changed)toast('Set not saved.','Go back',()=>{setDraft=d;setSheet()});
+}
+sheet.addEventListener('cancel',e=>{if($('#set-form')||(nest!==null&&$('#item-form'))){e.preventDefault();DO.close()}});
+
 /* ---------- changes to the closet ---------- */
 function put(b,it){const k=b.items.findIndex(i=>i.id===it.id),n={...it,u:stamp(b.items[k]?.u)};if(k<0)b.items.push(n);else b.items[k]=n;return n}
 const bury=(b,id)=>{const k=b.items.findIndex(i=>i.id===id),old=b.items[k];b.items[k]={id,u:stamp(old.u),del:1};return old};
@@ -370,14 +463,15 @@ function render(){
   if(ui.view==='home')app.innerHTML=homeView();
   else if(ui.view==='setup'){app.innerHTML=setupView();bindWheels(app)}
   else{
-    const body={closet:()=>monthBar(b)+`<div id="closet-body">${closetBody(b)}</div><button type="button" class="fab" data-do="add">${icon('plus')}<b>Add clothes</b></button>`,
-      outfit:()=>monthBar(b)+mixTop()+`<div id="closet-body">${mixBody(b)}</div>`,ahead:()=>aheadView(b),tips:()=>tipsView(b),share:()=>shareView(b)}[ui.view]();
+    const body={closet:()=>monthBar(b)+`<div id="closet-body">${closetBody(b)}</div><div class="fab"><button type="button" data-do="add">${icon('plus')}<b>Add clothes</b></button><button type="button" data-do="add-set"><b>Add a set</b></button></div>`,
+      outfit:()=>monthBar(b)+`<div class="o-view">${radios('oview',[['sets','Sets'],['mix','Mix and match']],outfitView(b),'seg')}</div>`+(outfitView(b)==='sets'?`<div id="closet-body">${setsBody(b)}</div>`:mixTop()+`<div id="closet-body">${mixBody(b)}</div>`),ahead:()=>aheadView(b),tips:()=>tipsView(b),share:()=>shareView(b)}[ui.view]();
     app.innerHTML=frame(b,body);
-    if(ui.view==='closet')bindCloset(b);if(ui.view==='outfit')bindMix();if(ui.view==='share')fillCode(b);
+    if(ui.view==='closet')bindCloset(b);if(ui.view==='outfit'&&outfitView(b)==='mix')bindMix();if(ui.view==='share')fillCode(b);
   }
 }
 function go(view){ui.view=view;found=null;render();scrollTo(0,0);if(!calm.matches)app.firstElementChild.classList.add('enter')}
-function partial(){const b=baby(),el=$('#closet-body');const sc=$('.chips.scroll')?.scrollLeft;keepUi();if(ui.view==='closet'){el.innerHTML=closetBody(b);$('.chips.scroll').scrollLeft=sc||0;bindCloset(b)}else{el.innerHTML=mixBody(b);bindMix()}}
+function partial(){const b=baby(),el=$('#closet-body');const sc=$('.chips.scroll')?.scrollLeft;keepUi();if(ui.view==='closet'){el.innerHTML=closetBody(b);$('.chips.scroll').scrollLeft=sc||0;bindCloset(b)}else if(outfitView(b)==='sets')el.innerHTML=setsBody(b);
+  else{el.innerHTML=mixBody(b);bindMix()}}
 
 // Redraws without losing the place on the page or in the chart
 function redraw(focus){const c=$('.chart'),x=c?.scrollLeft,y=c?.scrollTop,p=scrollY;render();scrollTo(0,p);const n=$('.chart');if(n){n.scrollLeft=x||0;n.scrollTop=y||0}if(focus)$(focus)?.focus({preventScroll:true})}
@@ -435,7 +529,17 @@ const endSwipe=(e,ok)=>{
 sheet.addEventListener('touchend',e=>endSwipe(e,true));sheet.addEventListener('touchcancel',e=>endSwipe(e,false));
 sheet.addEventListener('close',()=>{settle=null;swipe=null;turn=null});
 const DO={
-  close:closeSheet,home:()=>go('home'),setup:()=>go('setup'),
+  close(){if($('#set-form'))leaveSet();else if(setDraft&&nest!==null)setSheet();else if(setDraft&&$('#loose'))setSheet();else closeSheet()},
+  'add-set':()=>newSet(),'show-set'(d){prefs().oview='sets';save();go('outfit');$(`[data-set="${d.id}"]`)?.scrollIntoView({block:'center'})},'open-set':d=>openSet(d.id),'add-pieces'(){if($('#piece').value.trim())addPieces();$('#piece').focus()},
+  'pick-piece'(){const last=setDraft.list.at(-1),b=baby();draft=blank(b,{...(last?{c1:last.c1,l1:last.l1,c2:last.c2,l2:last.l2}:{}),size:setDraft.size});draftNew=true;nest=-1;itemSheet()},
+  'edit-piece'(d){nest=+d.k;draft={...setDraft.list[nest]};draftNew=false;itemSheet()},
+  'drop-piece'(d){setDraft.list.splice(+d.k,1);setSheet()},
+  loose(){const b=baby(),has=new Set(setDraft.list.map(i=>i.id)),list=hung(b).filter(i=>!i.set&&!has.has(i.id));openSheet(sheetHead('Which ones?','Back')+`<div id="loose" class="tiles">${list.map(i=>`<label><input type="checkbox" value="${i.id}"><span>${garment(i)}${esc(itemName(i))}, ${SIZES[i.size].name}</span></label>`).join('')}</div><button type="button" class="btn main" data-do="take-loose"><b>Put in the set</b></button>`,'setsheet')},
+  'take-loose'(){const b=baby();for(const c of $$('#loose input:checked'))setDraft.list.push({...b.items.find(i=>i.id===c.value)});if(!setDraft.list.some(i=>i.size===setDraft.size)&&setDraft.list.length)setDraft.size=setDraft.list.find(i=>!SIZES[i.size].shoe)?.size??setDraft.size;setSheet()},
+  'set-pack'(){changeSet((b,old)=>{old.forEach(i=>put(b,{...i,packed:true}))},'Set packed away. Find it under Tips.')},
+  'set-split'(){changeSet((b,old)=>{old.forEach(i=>put(b,{...i,set:'',setn:''}))},'The pieces are on their own now.')},
+  'set-delete'(){changeSet((b,old)=>{old.forEach(i=>bury(b,i.id))},'Set deleted.')},
+  'set-give'(d){const t=db.babies.find(x=>x.id===d.to);changeSet((b,old)=>{const sid=newId(),made=old.map(i=>{bury(b,i.id);return put(t,{...i,id:newId(),set:sid,packed:false})});return()=>made.forEach(n=>bury(t,n.id))},`Handed down to ${who(t)}.`)},home:()=>go('home'),setup:()=>go('setup'),
   open(d,el){ui.baby=d.id;ui.ym=nowYM();ui.show='now';ui.group='all';const doors=$('#doors');
     if(calm.matches||!doors)return go('closet');doors.classList.add('open');$$('.go button').forEach(x=>x.disabled=true);doors.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>go('closet'),750)},
   async install(){const p=installPrompt;installPrompt=null;await p?.prompt();render()},
@@ -506,14 +610,15 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='month'){ui.ym=+t.value;const b=baby();$('#month-text').innerHTML=monthText(b);t.setAttribute('aria-valuetext',ymLong(ui.ym));partial()}
   else if(t.name==='g')theme(+t.value); // show the colors right away
+  else if(t.id==='set-name')setDraft.name=t.value;
+  else if(t.id==='set-brand')setDraft.brand=t.value;
+  else if(t.id==='set-size'){resizeSet(+t.value);setSheet()}
+  else if(t.name==='oview'){prefs().oview=t.value;save();render()}
   else if(t.id==='all-send'){ui.allSend=t.checked;render()}
   else if(t.id==='paste'){$('#paste-err').textContent='';$('#found').innerHTML='';$('#read-code').hidden=false;found=null}
   else if(t.id==='say'){
     const d=describe(t.value);if(!Object.keys(d).length)return;
-    Object.assign(draft,d);
-    if(draft.pat&&draft.c2===draft.c1&&draft.l2===draft.l1){draft.c2=draft.c1===0?10:0;draft.l2=0}
-    if(d.type!==undefined||d.size!==undefined)fixSize();
-    if(d.text&&d.c3===undefined&&draft.c1===draft.c3)draft.c3=draft.c1===19?0:19;
+    applyWords(draft,d);
     followDraft();syncPreview();clearTimeout(sayTimer);sayTimer=setTimeout(()=>{if($('#pane'))syncDraft()},160);
   }
   else if(t.form?.id==='item-form'){
@@ -541,6 +646,21 @@ document.addEventListener('submit',e=>{
     save();navigator.storage?.persist?.().catch(()=>{});ui.baby=b.id;if(isNew){ui.ym=nowYM();ui.show='now';ui.group='all'}
     closeSheet();isNew?go('closet'):render();
   }
+  if(f.id==='set-form'){
+    const d=setDraft,b=baby();if($('#piece').value.trim()&&!addPieces())return;
+    if(!d.list.length)return void($('#piece-err').textContent='Add at least one piece.');
+    const name=d.name.trim(),brand=d.brand.trim(),keep=new Set(d.list.map(i=>i.id)),same=(x,y)=>JSON.stringify({...x,u:0})===JSON.stringify({...y,u:0});
+    for(const i of live(b).filter(i=>i.set===d.id&&!keep.has(i.id)))put(b,{...i,set:'',setn:''}); // taken out: stays in the closet by itself
+    for(const i of d.list){const n={...i,id:i.id||newId(),set:d.id,setn:name,brand:!i.brand||i.brand===d.brand0?brand:i.brand},old=b.items.find(x=>x.id===n.id);if(!old||!same(old,n))put(b,n)}
+    if(!save())return;setDraft=null;closeSheet();prefs().oview='sets';save();
+    go('outfit');$(`[data-set="${d.id}"]`)?.scrollIntoView({block:'center',behavior:calm.matches?'instant':'smooth'});
+    return toast(`${name||'Set'} saved with ${plural(many(d.list),'piece')}.`);
+  }
+  if(f.id==='item-form'&&nest!==null&&setDraft){
+    const it={...draft,text:draft.text.trim(),brand:draft.brand.trim(),notes:draft.notes.trim()};
+    if(nest<0)setDraft.list.push(it);else setDraft.list[nest]=it;
+    return setSheet();
+  }
   if(f.id==='item-form'){
     const b=baby(),more=e.submitter?.value==='more',it=put(b,{...draft,id:draft.id||newId(),text:draft.text.trim(),brand:draft.brand.trim(),notes:draft.notes.trim()});
     if(!save())return;lastPick=it.id;
@@ -550,7 +670,11 @@ document.addEventListener('submit',e=>{
   }
 });
 sheet.addEventListener('keydown',e=>{if((e.target.id==='say'||e.target.name==='text')&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
-sheet.addEventListener('click',e=>{if(e.target===sheet&&!sheet.classList.contains('full'))closeSheet()});
+sheet.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey)return;
+  if(e.target.id==='piece'){e.preventDefault();DO['add-pieces']()}else if(['set-name','set-brand'].includes(e.target.id)){e.preventDefault();e.target.blur()}
+});
+sheet.addEventListener('click',e=>{if(e.target===sheet&&!sheet.matches('.full,.setsheet'))closeSheet()});
 
 render();
 

@@ -104,6 +104,9 @@ export const TYPES = [
   ['scarf','Scarf','extra','CK',''],
   ['bowtie','Bow tie','extra','HWCK',''],
   ['sunglasses','Sunglasses','extra','HW',''],
+  ['washcloth','Washcloth','extra','HWCK',''],
+  ['burpcloth','Burp cloth','extra','HWCK',''],
+  ['towel','Hooded towel','extra','HWCK',''],
 ].map(([id,name,group,wx,need],i)=>({i,id,name,group,wx,need}));
 // The order they are shown in, which can change freely
 const FIRST=['onesie','onesielong','tankonesie','wraponesie','collaronesie','romper','bubble','coverall','jumper','knitromper','overalls','shortalls','suit','swimsuit','rashguard','tshirt','longsleeve','tank','polo','buttonup','pants','jeans','leggings','joggers','shorts','jacket','puffer','coat','pajamas','footlesspj','twopiecepj','shortpj','gown','socks','anklesocks','kneesocks','shoes','hightops'];
@@ -192,7 +195,7 @@ export function status(baby,item,ym){
   return ym<a?'soon':ym>b?'outgrown':suits(item,weather(baby.state,ym))?'now':'weather';
 }
 // Fills in anything an item saved by an older version doesn't have yet
-export const EXTRAS={l1:0,l2:0,text:'',c3:19,l3:0};
+export const EXTRAS={l1:0,l2:0,text:'',c3:19,l3:0,set:'',setn:''};
 export function itemName(it){
   const light=n=>n<0?'dark '.repeat(-n):'light '.repeat(n||0),n=(light(it.l1)+COLORS[it.c1].name+' '+TYPES[it.type].name+(it.pat?' with '+light(it.l2)+COLORS[it.c2].name+' '+PATTERNS[it.pat].name:'')).toLowerCase();
   return n[0].toUpperCase()+n.slice(1)+(it.text?` that says “${it.text}”`:'');
