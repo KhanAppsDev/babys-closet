@@ -5,16 +5,40 @@ const T={onesie:0,bodysuit:0,'t-shirt':1,'t shirt':1,tshirt:1,tee:1,shirt:1,top:
 const P={};PATTERNS.forEach((p,i)=>p.words.forEach(w=>P[w]=i));
 const finder=map=>{const keys=Object.keys(map).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[-]/g,'[- ]?'));
   const re=new RegExp('\\b('+keys.join('|')+')(?:e?s)?\\b','g'),norm=Object.fromEntries(Object.entries(map).map(([k,v])=>[k.replace(/[- ]/g,''),v]));
-  return t=>[...t.matchAll(re)].map(m=>({at:m.index,v:norm[m[1].replace(/[- ]/g,'')]}))};
+  return t=>[...t.matchAll(re)].map(m=>({at:m.index,end:m.index+m[0].length,v:norm[m[1].replace(/[- ]/g,'')]}))};
 // "light", "pale" and so on in front of a color, as many times as you like
 const LIGHT=/(?:\b(?:very|really|super|light|pale|faint|pastel)[ -]+)+$/;
 const findColors=finder(C),colors=t=>findColors(t).map(c=>{
   const m=t.slice(0,c.at).match(LIGHT);
-  return m&&/light|pale|faint|pastel/.test(m[0])?{v:c.v,at:c.at-m[0].length,l:Math.min(3,m[0].trim().split(/[ -]+/).filter(Boolean).length)}:{...c,l:0};
+  return m&&/light|pale|faint|pastel/.test(m[0])?{v:c.v,at:c.at-m[0].length,end:c.end,l:Math.min(3,m[0].trim().split(/[ -]+/).filter(Boolean).length)}:{...c,l:0};
 });
 const types=finder(T),pats=finder(P);
-export function describe(text){
+// Pulls out the writing on the clothes: says "Mom's best friend" in green. Quotes are optional.
+function findWords(raw){
+  const LET='(?:text|letters?|lettering|writing|words?|font|print)';
+  const out={rest:raw};
+  const q=raw.match(/^(.*?)(?:\b(?:that |which )?(?:says?|saying|reads?|reading)\s*)?["“”]([^"“”]+)["“”]?(.*)$/i);
+  const s=!q&&raw.match(/^(.*?)\b(?:(?:that |which )?(?:says|saying|say|reads|reading)|with (?:the )?(?:text|words?))\s+(.+)$/i);
+  if(!q&&!s)return out;
+  let before=(q||s)[1],words=(q||s)[2],after=q?q[3]:'';
+  if(s){
+    const size=words.match(/,\s*((?:size\s|\d|newborn|preemie|nb\b).*)$/i);if(size){after=size[0];words=words.slice(0,size.index)}
+    for(let i=words.toLowerCase().lastIndexOf(' in ');i>0;i=words.toLowerCase().lastIndexOf(' in ',i-1)){
+      const tail=words.slice(i);if(colors(tail.slice(3).toLowerCase())[0]?.at<=1){after=tail+after;words=words.slice(0,i);break}
+    }
+  }
+  const low=' '+after.toLowerCase(),c=/^\s*in\s/.test(low)&&colors(low)[0];
+  if(c){out.ink=c;after=low.slice(c.end).replace(new RegExp('^\\s*'+LET+'\\b'),'')}
+  else{ // "with green letters that say ..."
+    const b=before.toLowerCase(),last=colors(b).at(-1);
+    if(last&&new RegExp('^\\s*'+LET+'\\s*$').test(b.slice(last.end))){out.ink=last;before=before.slice(0,last.at).replace(/\bwith\s*$/i,'')}
+  }
+  out.words=words.trim().slice(0,40);out.rest=before+' '+after;return out;
+}
+export function describe(raw){
+  const found=findWords(raw),text=found.rest;
   let t=' '+text.toLowerCase().replace(/[’']/g,'').replace(/[–—]/g,'-')+' ';const out={};
+  if(found.words){out.text=found.words;if(found.ink){out.c3=found.ink.v;out.l3=found.ink.l}}
   const size=s=>out.size=SIZES.findIndex(x=>x.name===s);
   const cut=(re,f)=>{const m=t.match(re);if(m&&f(m)!==false)t=t.replace(m[0],' ')};
   cut(/\b(\d+)\s*(?:-|to)\s*(\d+)\s*(?:months?|mos?|m)\b/,m=>{const n=`${m[1]}-${m[2]}M`;return SIZES.some(s=>s.name===n)?void size(n):false});

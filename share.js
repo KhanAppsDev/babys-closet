@@ -1,5 +1,5 @@
 // Turns closets into one long letters-and-numbers code and back, and merges two copies of a closet.
-import{TYPES,COLORS,PATTERNS,SIZES,STATES,WEAR,STATE}from'./data.js';
+import{TYPES,COLORS,PATTERNS,SIZES,STATES,WEAR,STATE,EXTRAS}from'./data.js';
 const A='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const b62=(n,len)=>{let s='';n=BigInt(n);while(len--){s=A[Number(n%62n)]+s;n/=62n}return s};
 const un62=s=>{let n=0n;for(const c of s)n=n*62n+BigInt(A.indexOf(c));return n};
@@ -18,7 +18,7 @@ async function inflate(u8){
 
 // Code = BC1 + Z(compressed) or R(raw) + body length (4) + checksum (6) + body
 export async function makeCode(babies){
-  const data=[1,babies.map(b=>[b.id,b.name,b.born,b.state,b.nudge,b.u,b.items.map(i=>i.del?[i.id,i.u]:[i.id,i.u,i.type,i.c1,i.c2,i.pat,i.size,i.qty,i.wear,+!!i.packed,i.brand,i.notes,...(i.l1||i.l2?[i.l1||0,i.l2||0]:[])])])];
+  const data=[1,babies.map(b=>[b.id,b.name,b.born,b.state,b.nudge,b.u,b.items.map(i=>i.del?[i.id,i.u]:[i.id,i.u,i.type,i.c1,i.c2,i.pat,i.size,i.qty,i.wear,+!!i.packed,i.brand,i.notes,...(i.l1||i.l2||i.text?[i.l1||0,i.l2||0]:[]),...(i.text?[i.text,i.c3,i.l3]:[])]),...(b.g?[b.g]:[])])];
   let u8=new TextEncoder().encode(JSON.stringify(data)),k='R';
   try{const z=await pipe(u8,new CompressionStream('deflate-raw'));if(z.length<u8.length){u8=z;k='Z'}}catch{}
   const body=enc(u8);return'BC1'+k+b62(body.length,4)+b62(crc(u8),6)+body;
@@ -37,13 +37,13 @@ export async function readCode(text){
       let u8=dec(body);if(crc(u8)!==sum)continue;
       if(s[at+3]==='Z'){if(typeof DecompressionStream==='undefined'){old=true;continue}u8=await inflate(u8)}
       const d=JSON.parse(new TextDecoder().decode(u8));let skipped=0;
-      const babies=d[1].filter(b=>okId(b[0])&&str(b[1],1)&&int(b[2],20000,30000)&&STATE[b[3]]&&int(b[4],0,2)&&int(b[5],0,1e10)).map(b=>({
-        id:b[0],name:str(b[1],30),born:b[2],state:b[3],nudge:b[4],u:b[5],
+      const babies=d[1].filter(b=>okId(b[0])&&typeof b[1]==='string'&&int(b[2],20000,30000)&&STATE[b[3]]&&int(b[4],0,2)&&int(b[5],0,1e10)).map(b=>({
+        id:b[0],name:str(b[1],30),born:b[2],state:b[3],nudge:b[4],u:b[5],g:int(b[7],0,2)?b[7]:0,
         items:b[6].flatMap(i=>{
           if(!okId(i[0])||!int(i[1],0,1e10)){skipped++;return[]}
           if(i.length===2)return[{id:i[0],u:i[1],del:1}];
           if(!int(i[2],0,TYPES.length-1)||!int(i[3],0,COLORS.length-1)||!int(i[4],0,COLORS.length-1)||!int(i[5],0,PATTERNS.length-1)||!int(i[6],0,SIZES.length-1)||!int(i[7],1,99)||!int(i[8],0,WEAR.length-1)){skipped++;return[]}
-          return[{id:i[0],u:i[1],type:i[2],c1:i[3],c2:i[4],pat:i[5],size:i[6],qty:i[7],wear:i[8],packed:!!i[9],brand:str(i[10],40),notes:str(i[11],200),l1:int(i[12],0,3)?i[12]:0,l2:int(i[13],0,3)?i[13]:0}];
+          return[{id:i[0],u:i[1],type:i[2],c1:i[3],c2:i[4],pat:i[5],size:i[6],qty:i[7],wear:i[8],packed:!!i[9],brand:str(i[10],40),notes:str(i[11],200),l1:int(i[12],0,3)?i[12]:0,l2:int(i[13],0,3)?i[13]:0,text:str(i[14],40),c3:int(i[15],0,COLORS.length-1)?i[15]:EXTRAS.c3,l3:int(i[16],0,3)?i[16]:0}];
         })}));
       if(babies.length)return{babies,skipped};
     }catch{}
@@ -66,8 +66,8 @@ export function merge(mine,theirs){
     let m=out.find(b=>b.id===t.id)||out.find(b=>free.has(b)&&same(b,t));free.delete(m);
     const r={name:t.name,isNew:!m,added:0,changed:0,removed:0,info:false};
     if(!m){m=structuredClone(t);out.push(m);r.added=t.items.filter(i=>!i.del).length;report.push(r);continue}
-    const a={name:m.name,born:m.born,state:m.state,nudge:m.nudge,u:m.u},b={name:t.name,born:t.born,state:t.state,nudge:t.nudge,u:t.u};
-    if(newer(a,b)){r.info=['name','born','state','nudge'].some(k=>a[k]!==b[k]);Object.assign(m,b)}
+    const a={name:m.name,born:m.born,state:m.state,nudge:m.nudge,g:m.g||0,u:m.u},b={name:t.name,born:t.born,state:t.state,nudge:t.nudge,g:t.g||0,u:t.u};
+    if(newer(a,b)){r.info=['name','born','state','nudge','g'].some(k=>a[k]!==b[k]);Object.assign(m,b)}
     if(t.id<m.id&&!out.some(x=>x.id===t.id))m.id=t.id;
     for(const i of t.items){
       const k=m.items.findIndex(x=>x.id===i.id),old=m.items[k];

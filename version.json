@@ -1,6 +1,29 @@
 {
-  "version": "1.2.0",
-  "files": ["index.html", "style.css", "app.js", "data.js", "garments.js", "share.js", "motifs.js", "describe.js", "qr.js", "qrcode.js", "jsqr.js", "manifest.webmanifest",
-            "andika-400.woff2", "andika-700.woff2", "delius-swash.woff2",
-            "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"]
+  "version": "1.3.0",
+  "changes": [
+    {"version": "1.3.0", "notes": [
+      "Write the words that are on clothes, like “Mom’s best friend” in green. Type them in the description or use the new Text tab.",
+      "Swipe sideways between Kind, Size, Color, Pattern, Text and More.",
+      "Outfits no longer asks for bottoms. Start with one piece and add bottoms, a hat, socks or a jacket only if you want them.",
+      "The app is green and yellow now. Pick girl or boy in the baby’s details if you want pink or blue.",
+      "Initials are optional.",
+      "Ahead can be grouped by kind, and each group opens and closes.",
+      "The app never goes online by itself. Updates happen only when you check and say yes."
+    ]},
+    {"version": "1.2.0", "notes": [
+      "A Refresh button appears when a new version is ready."
+    ]},
+    {"version": "1.1.0", "notes": [
+      "Long-sleeve onesies.",
+      "Say “light” before a color to make it lighter, as many times as you like.",
+      "Adding clothes uses tabs instead of a long list."
+    ]},
+    {"version": "1.0.1", "notes": [
+      "Asks for the baby’s initials instead of a name."
+    ]},
+    {"version": "1.0.0", "notes": [
+      "First version."
+    ]}
+  ],
+  "files": ["index.html", "style.css", "app.js", "data.js", "garments.js", "share.js", "motifs.js", "describe.js", "qr.js", "qrcode.js", "jsqr.js", "manifest.webmanifest", "andika-400.woff2", "andika-700.woff2", "delius-swash.woff2", "icon-192.png", "icon-512.png", "icon-maskable.png", "apple-touch-icon.png"]
 }

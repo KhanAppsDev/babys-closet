@@ -43,6 +43,22 @@ const G={
   mittens:{b:mitt,pair:[54,10],back:i('M36 84Q60 124 90 94'),d:t('M18 74L53 74L53 90L18 90Z')},
   bib:{b:sym('60 46 Q42 44 42 26 Q42 14 50 10 Q44 4 36 12 Q26 22 28 44 Q16 62 24 90 Q36 110 60 110'),d:i('M34 50Q24 64 31 87Q40 102 60 102Q80 102 89 87Q96 64 86 50')+dot(46,11,2.6)},
 };
+// Where writing goes on each garment: middle x, middle y, width, height
+const WORDS={onesie:[60,62,46,34],onesielong:[60,62,46,34],tshirt:[60,68,50,40],longsleeve:[60,72,48,40],sweater:[60,68,48,38],hoodie:[60,55,46,26],jacket:[60,66,48,30],snowsuit:[60,58,48,20],romper:[60,55,46,22],jumper:[60,49,46,20],
+  overalls:[60,76,50,13],dress:[60,88,52,28],pants:[60,41,48,18],leggings:[60,37,42,14],shorts:[60,46,50,18],skirt:[60,70,56,28],pajamas:[60,62,44,30],sleepsack:[60,70,56,36],swimsuit:[60,49,44,18],
+  socks:[47,45,22,20],shoes:[46,73,50,10],sandals:[41,62,24,14],boots:[41,48,32,22],sunhat:[60,48,42,20],beanie:[60,58,52,24],mittens:[35,60,26,18],bib:[60,76,50,38]};
+const xml=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function writing(text,ty,ink,behind){
+  const[x,y,w,h]=WORDS[ty],words=text.trim().split(/\s+/);let best={size:0};
+  for(let n=1;n<=Math.min(5,words.length);n++){ // try 1 to 5 lines and keep whichever allows the biggest letters
+    const goal=text.length/n,lines=[''];
+    for(const k of words){const l=lines.at(-1);if(l&&lines.length<n&&l.length+k.length/2>goal)lines.push(k);else lines[lines.length-1]=l?l+' '+k:k}
+    const size=Math.min(w/(Math.max(...lines.map(l=>l.length))*.56),h/(lines.length*1.05),17);
+    if(size>best.size)best={size,lines};
+  }
+  const{size,lines}=best,top=y-(lines.length-1)*size*.525+size*.34;
+  return`<text class="say" text-anchor="middle" font-size="${size.toFixed(1)}" fill="${ink}" stroke="${behind}" stroke-width="${(size*.3).toFixed(1)}">${lines.map((l,i)=>`<tspan x="${x}" y="${(top+i*size*1.05).toFixed(1)}">${xml(l)}</tspan>`).join('')}</text>`;
+}
 const HANG={bottoms:['pants','leggings','shorts','skirt']};
 // where the clothespins go for things that do not sit on a hanger
 const PEG={socks:[[47,8]],shoes:[[49,8]],sandals:[[42,12],[80,16]],boots:[[46,0]],sunhat:[[60,18]],beanie:[[60,6]],mittens:[[35,16],[89,26]],bib:[[46,2]]};
@@ -78,5 +94,5 @@ export function garment(it,opts={}){
       :PEG[ty]?'':'<path class="w" d="M60 2L22 24M60 2L98 24"/><path class="k" d="M60 2L60 -10Q72 -15 68 -24Q62 -31 54 -24"/>';
   }
   const top=opts.hang?(HANG.bottoms.includes(ty)?'<path class="p" d="M36 2h7v17h-7zM77 2h7v17h-7z"/>':PEG[ty]?PEG[ty].map(([x,y])=>`<path class="k" d="M60 -32L${x} ${y-8}"/><path class="p" d="M${x-4} ${y-10}h8v24h-8z"/>`).join(''):''):'';
-  return`<svg class="garment" viewBox="${opts.hang?'-4 -34 128 164':'-4 -8 128 138'}" style="--t:${b}" ${opts.label?`role="img" aria-label="${opts.label}"`:'aria-hidden="true"'}>${defs}${h}${back}${pair}${one}${top}</svg>`;
+  return`<svg class="garment" viewBox="${opts.hang?'-4 -34 128 164':'-4 -8 128 138'}" style="--t:${b}" ${opts.label?`role="img" aria-label="${opts.label}"`:'aria-hidden="true"'}>${defs}${h}${back}${pair}${one}${it.text?writing(it.text,ty,shade(it.c3,it.l3),a):''}${top}</svg>`;
 }

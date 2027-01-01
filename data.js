@@ -113,9 +113,11 @@ export function status(baby,item,ym){
   const[a,b]=fitWindow(baby,item);
   return ym<a?'soon':ym>b?'outgrown':suits(item,weather(baby.state,ym))?'now':'weather';
 }
+// Fills in anything an item saved by an older version doesn't have yet
+export const EXTRAS={l1:0,l2:0,text:'',c3:19,l3:0};
 export function itemName(it){
   const light=n=>'light '.repeat(n||0),n=(light(it.l1)+COLORS[it.c1].name+' '+TYPES[it.type].name+(it.pat?' with '+light(it.l2)+COLORS[it.c2].name+' '+PATTERNS[it.pat].name:'')).toLowerCase();
-  return n[0].toUpperCase()+n.slice(1);
+  return n[0].toUpperCase()+n.slice(1)+(it.text?` that says “${it.text}”`:'');
 }
 export function fitSentence(baby,it){
   const[a,b]=fitWindow(baby,it),now=nowYM();
